@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vue 3 + Bootstrap 5 Quick Demo</title>
+  
+  <!-- 1. BOOTSTRAP 5 CSS (Provides all default components, grid, and utility classes) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  
+  <!-- 2. VUE 3 CDN (Global build for zero-setup single-file usage) -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body class="bg-light">
+
+  <!-- VUE MOUNT POINT: Everything inside #app is controlled by Vue 3 -->
+  <div id="app">
+
+    <!-- =====================================================================
+         COMPONENT 1: BOOTSTRAP NAVBAR
+         Classes explained:
+         - navbar: Base navbar wrapper
+         - navbar-expand-lg: Collapses into a hamburger menu on screens smaller than 'lg' (992px)
+         - navbar-dark bg-dark: Dark theme styling
+         - sticky-top: Keeps navbar stuck to the top when scrolling
+    ====================================================================== -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
+      <div class="container"> <!-- Centers content and adds responsive horizontal padding -->
+        <a class="navbar-brand fw-bold" href="#">
+          <span class="badge bg-primary me-2">V3</span>VueStore
+        </a>
+        
+        <!-- Mobile Hamburger Toggle Button (Requires Bootstrap JS) -->
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <!-- Collapsible Nav Links -->
+        <div class="collapse navbar-collapse" id="mainNav">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item">
+              <a class="nav-link active" href="#hero">Home</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="#products">Products</a>
+            </li>
+          </ul>
+          
+          <!-- Interactive Cart Counter Badge (Vue State) -->
+          <div class="d-flex align-items-center gap-2">
+            <button @click="showGridHelper = !showGridHelper" class="btn btn-outline-info btn-sm">
+              {{ showGridHelper ? 'Hide' : 'Show' }} Grid Outlines
+            </button>
+            <span class="badge rounded-pill bg-success fs-6 px-3 py-2">
+              Cart: {{ cartCount }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- =====================================================================
+         COMPONENT 2: HERO SECTION (Using Grid: Container -> Row -> Columns)
+         Classes explained:
+         - py-5: Padding top & bottom (level 5 = 3rem)
+         - bg-white border-bottom: White background with a subtle bottom divider
+         - row align-items-center: Creates a horizontal flexbox row and vertically centers columns
+         - col-lg-6: Takes 6 of 12 columns (50% width) on Large screens; defaults to 12/12 (100%) on mobile!
+    ====================================================================== -->
+    <header id="hero" class="bg-white border-bottom py-5">
+      <div class="container">
+        <div class="row align-items-center g-5"> <!-- g-5 adds gap/gutter between columns -->
+          
+          <!-- Left Column (Text & Buttons) -->
+          <div class="col-12 col-lg-6" :class="{ 'border border-danger border-2 p-3': showGridHelper }">
+            <span v-if="showGridHelper" class="badge bg-danger mb-2">col-12 col-lg-6</span>
+            <span class="badge bg-primary-subtle text-primary mb-2 px-3 py-2 rounded-pill">
+              Bootstrap 5 + Vue 3 Tutorial
+            </span>
+            <h1 class="display-4 fw-bold text-dark mb-3">
+              Build Fast UIs with Grid & Components
+            </h1>
+            <p class="lead text-secondary mb-4">
+              Bootstrap divides every row into <strong>12 equal columns</strong>. Resize your browser window to watch these columns automatically stack on mobile and sit side-by-side on desktop!
+            </p>
+            <!-- Utility classes: d-flex (display: flex), gap-2 (spacing between items) -->
+            <div class="d-flex flex-wrap gap-2">
+              <a href="#products" class="btn btn-primary btn-lg px-4">Explore Products</a>
+              <button @click="addNewProduct" class="btn btn-outline-secondary btn-lg px-4">
+                + Add Dynamic Card
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Column (Hero Image / Card Visual) -->
+          <div class="col-12 col-lg-6" :class="{ 'border border-danger border-2 p-3': showGridHelper }">
+            <span v-if="showGridHelper" class="badge bg-danger mb-2">col-12 col-lg-6</span>
+            <img 
+              src="https://placehold.co/600x400/0d6efd/ffffff?text=Hero+Banner+(6+Cols)" 
+              alt="Hero Illustration" 
+              class="img-fluid rounded-4 shadow"
+            >
+          </div>
+
+        </div>
+      </div>
+    </header>
+
+    <!-- =====================================================================
+         COMPONENT 3: DYNAMIC PRODUCT CARDS (Using Custom Vue Component + v-for)
+         Grid Breakdown:
+         - row g-4: A row with level-4 spacing (1.5rem) between cards
+         - col-12: Full width on extra-small phones (1 card per row)
+         - col-md-6: 6/12 width on tablets >= 768px (2 cards per row)
+         - col-lg-4: 4/12 width on laptops >= 992px (3 cards per row)
+    ====================================================================== -->
+    <main id="products" class="container py-5">
+      
+      <!-- Section Header & Filter Controls -->
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+        <div>
+          <h2 class="fw-bold mb-1">Featured Products</h2>
+          <p class="text-muted mb-0">Rendered dynamically via Vue's <code>v-for</code> directive</p>
+        </div>
+        
+        <!-- Bootstrap Button Group for Category Filtering -->
+        <div class="btn-group" role="group">
+          <button 
+            v-for="cat in categories" 
+            :key="cat"
+            @click="selectedCategory = cat"
+            type="button" 
+            class="btn"
+            :class="selectedCategory === cat ? 'btn-dark' : 'btn-outline-dark'"
+          >
+            {{ cat }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Bootstrap Alert Component (Feedback message when item is added) -->
+      <div v-if="lastAdded" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+        <strong>Success!</strong> Added <em>{{ lastAdded }}</em> to your cart.
+        <button type="button" class="btn-close" @click="lastAdded = ''"></button>
+      </div>
+
+      <!-- THE GRID ROW FOR PRODUCT CARDS -->
+      <div class="row g-4" :class="{ 'border border-primary border-2 p-2 rounded': showGridHelper }">
+        
+        <!-- 
+          v-for loops through filteredProducts.
+          Each item gets a responsive column wrapper:
+          12 cols (mobile) -> 6 cols (tablet) -> 4 cols (desktop)
+        -->
+        <div 
+          v-for="item in filteredProducts" 
+          :key="item.id" 
+          class="col-12 col-md-6 col-lg-4"
+        >
+          <!-- Reusable Vue Component: <product-card> -->
+          <product-card 
+            :product="item" 
+            :show-helper="showGridHelper"
+            @add-to-cart="handleAddToCart"
+          ></product-card>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- =====================================================================
+         COMPONENT 4: SIMPLE FOOTER
+    ====================================================================== -->
+    <footer class="bg-dark text-white-50 py-4 mt-5">
+      <div class="container text-center">
+        <small>Built with Vue 3 Composition API & Bootstrap 5.3 • No build tools required.</small>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- BOOTSTRAP 5 BUNDLE JS (Required for mobile navbar toggle, dropdowns, modals) -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- VUE 3 APPLICATION LOGIC -->
+  <script>
+    const { createApp, ref, computed } = Vue;
+
+    // -----------------------------------------------------------------------
+    // 1. DEFINE REUSABLE <product-card> COMPONENT
+    // Uses Bootstrap's built-in `.card`, `.card-img-top`, `.card-body`, `.card-footer`
+    // -----------------------------------------------------------------------
+    const ProductCard = {
+      props: {
+        product: { type: Object, required: true },
+        showHelper: { type: Boolean, default: false }
+      },
+      emits: ['add-to-cart'],
+      template: `
+        <!-- h-100 stretches all cards in the same row to equal height! -->
+        <div class="card h-100 shadow-sm border-0 rounded-4 overflow-hidden">
+          
+          <!-- Grid helper badge if toggled on -->
+          <div v-if="showHelper" class="bg-warning text-dark text-center small fw-bold py-1">
+            col-12 col-md-6 col-lg-4
+          </div>
+
+          <!-- Card Top Image -->
+          <img :src="product.image" class="card-img-top" :alt="product.title">
+          
+          <!-- Card Body (flex-column allows pushing the button to the bottom) -->
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <span class="badge bg-secondary-subtle text-secondary">{{ product.category }}</span>
+              <span class="fw-bold text-primary fs-5">\${{ product.price }}</span>
+            </div>
+            
+            <h5 class="card-title fw-bold">{{ product.title }}</h5>
+            <p class="card-text text-muted small flex-grow-1">{{ product.description }}</p>
+            
+            <!-- Bootstrap Button (w-100 makes it full-width) -->
+            <button 
+              @click="$emit('add-to-cart', product)" 
+              class="btn btn-primary w-100 mt-3 rounded-3"
+            >
+              Add to Cart
+            </button>
+          </div>
+        </div>
+      `
+    };
+
+    // -----------------------------------------------------------------------
+    // 2. INITIALIZE MAIN VUE APP
+    // -----------------------------------------------------------------------
+    const app = createApp({
+      components: {
+        'product-card': ProductCard
+      },
+      setup() {
+        // Reactive state
+        const cartCount = ref(0);
+        const lastAdded = ref('');
+        const showGridHelper = ref(false);
+        const selectedCategory = ref('All');
+        const categories = ['All', 'Audio', 'Workspace', 'Gadgets'];
+
+        // Initial list of products rendered via v-for
+        const products = ref([
+          {
+            id: 1,
+            title: 'Wireless Headphones',
+            category: 'Audio',
+            price: 129,
+            description: 'Active noise cancellation with 30-hour battery life and plush ear cushions.',
+            image: 'https://placehold.co/400x250/212529/ffffff?text=Headphones'
+          },
+          {
+            id: 2,
+            title: 'Mechanical Keyboard',
+            category: 'Workspace',
+            price: 89,
+            description: 'Tactile switches with customizable RGB backlighting and aluminum frame.',
+            image: 'https://placehold.co/400x250/0d6efd/ffffff?text=Keyboard'
+          },
+          {
+            id: 3,
+            title: 'Smart Desk Lamp',
+            category: 'Workspace',
+            price: 45,
+            description: 'Adjustable color temperature with built-in wireless phone charging pad.',
+            image: 'https://placehold.co/400x250/198754/ffffff?text=Desk+Lamp'
+          },
+          {
+            id: 4,
+            title: 'Pocket Drone',
+            category: 'Gadgets',
+            price: 199,
+            description: 'Foldable 4K camera drone with auto-hover and one-button return.',
+            image: 'https://placehold.co/400x250/6f42c1/ffffff?text=Mini+Drone'
+          },
+          {
+            id: 5,
+            title: 'Bluetooth Speaker',
+            category: 'Audio',
+            price: 59,
+            description: 'Waterproof 360-degree portable speaker built for outdoor adventures.',
+            image: 'https://placehold.co/400x250/fd7e14/ffffff?text=Speaker'
+          },
+          {
+            id: 6,
+            title: 'USB-C Hub Pro',
+            category: 'Gadgets',
+            price: 39,
+            description: '7-in-1 adapter with 4K HDMI, SD card reader, and 100W pass-through charging.',
+            image: 'https://placehold.co/400x250/0dcaf0/212529?text=USB-C+Hub'
+          }
+        ]);
+
+        // Computed property to filter cards dynamically
+        const filteredProducts = computed(() => {
+          if (selectedCategory.value === 'All') return products.value;
+          return products.value.filter(p => p.category === selectedCategory.value);
+        });
+
+        // Event handler when <product-card> emits 'add-to-cart'
+        const handleAddToCart = (product) => {
+          cartCount.value++;
+          lastAdded.value = product.title;
+        };
+
+        // Demonstrates Vue reactivity by pushing a new item into the v-for array
+        const addNewProduct = () => {
+          const nextId = products.value.length + 1;
+          products.value.push({
+            id: nextId,
+            title: `New Gadget #${nextId}`,
+            category: 'Gadgets',
+            price: 75,
+            description: 'Dynamically added to the reactive array—Bootstrap automatically wraps it into the grid!',
+            image: `https://placehold.co/400x250/dc3545/ffffff?text=New+Item+%23${nextId}`
+          });
+          selectedCategory.value = 'All';
+        };
+
+        return {
+          cartCount,
+          lastAdded,
+          showGridHelper,
+          selectedCategory,
+          categories,
+          filteredProducts,
+          handleAddToCart,
+          addNewProduct
+        };
+      }
+    });
+
+    app.mount('#app');
+  </script>
+</body>
+</html>
