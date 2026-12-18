@@ -1,6 +1,6 @@
 # Materi Belajar Vue.js untuk Pemula
 
-Materi ini disusun bertahap: **JavaScript → HTML → DOM → Interaksi JS & DOM → Vue.js → Bootstrap → Vite & Components → Proyek Flask + Vue → Dashboard ala Email**. Konsepnya dibangun satu per satu supaya kamu paham *kenapa* Vue.js itu ada, bukan sekadar *cara pakainya*.
+Materi ini disusun bertahap: **JavaScript → HTML → DOM → Interaksi JS & DOM → Vue.js → Bootstrap → Vite & Components → Proyek Flask + Vue → Dashboard ala Email → SQLite + Chart**. Konsepnya dibangun satu per satu supaya kamu paham *kenapa* Vue.js itu ada, bukan sekadar *cara pakainya*.
 
 **Peta perjalanan:**
 
@@ -15,6 +15,7 @@ Materi ini disusun bertahap: **JavaScript → HTML → DOM → Interaksi JS & DO
 | 7 | App.vue, Component & Composition API (Vite) | ±60 menit |
 | 8 | Proyek "Aplikasi Vue Luqman" — Flask + Vue | ±90 menit |
 | 9 | Bootstrap Grid dalam aksi — dashboard ala email (Bagian 9) | ±40 menit |
+| 10 | SQLite → Flask → Chart.js di Vue — dashboard penjualan | ±40 menit |
 
 Target pembaca: **pemula JavaScript** — tidak perlu pengalaman framework apa pun. Cukup komputer, browser, dan rasa penasaran. 👟
 
@@ -469,7 +470,6 @@ Vue mengurus *logika*, tapi tampilan masih polos. **Bootstrap** menyediakan komp
   <!-- JS Bootstrap (untuk komponen interaktif) -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
-</html>
 ```
 
 ### 6.2 Konsep Dasar Bootstrap
@@ -2304,6 +2304,457 @@ Simpan, lalu uji alurnya pelan-pelan: **klik kartu** → bingkai kuning menyala 
 
 ---
 
+## Bagian 10: SQLite → Flask → Chart.js di Vue — Dashboard Penjualan 📊
+
+Sampai Bagian 9, data product masih datang dari **file JSON**. Sekarang naik satu level: data penjualan disimpan di **database SQLite sungguhan**, diagregasi dengan **SQL**, lalu **dirender sebagai chart interaktif** di Vue. Rantainya:
+
+```
+Vue (chart)  ──fetch──▶  Flask /api/sales-chart  ──query SQL──▶  SQLite (sales.db)
+```
+
+Kita pakai **`sqlite3` bawaan Python** — tidak perlu install apa pun, tidak ada ORM, jadi kamu belajar **SQL langsung** (SELECT, GROUP BY, SUM, filter). Chart-nya pakai **Chart.js** langsung di Vue (tanpa wrapper). Estimasi ±40 menit, melanjutkan proyek `toko-sepatu`.
+
+> **Kenapa `sqlite3` dan bukan ORM seperti SQLAlchemy?** Karena tujuan bagian ini adalah *paham SQL*: apa itu tabel, `WHERE`, `GROUP BY`. `sqlite3` = modul standar Python, database = satu file `sales.db`, query = string SQL biasa. Setelah paham ini, ORM apa pun tinggal bungkus.
+
+---
+
+### 10.1 Setup Database: SQLite dengan Modul `sqlite3` (15 menit)
+
+SQLite = database **satu file**, tanpa server — pas untuk belajar dan prototipe. Python sudah membawanya di pustaka standar: **tidak ada `pip install`**.
+
+Buat `backend/sales.db` secara otomatis lewat `backend/app.py` versi baru. Endpoint `/api/products` yang lama **tetap jalan**; kita tambah bagian database + endpoint chart:
+
+```python
+import sqlite3
+import json
+from flask import Flask, jsonify, request
+from flask_cors import CORS
+
+app = Flask(__name__)
+CORS(app)
+
+DB_PATH = "sales.db"
+
+
+def get_db():
+    """Buka koneksi SQLite. Row factory → kolom bisa diakses pakai nama (r['bulan'])."""
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    """Buat tabel kalau belum ada, lalu isi sampel SEKALI saja (idempoten)."""
+    conn = get_db()
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS sales (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            product_name TEXT    NOT NULL,
+            quantity     INTEGER NOT NULL,
+            price        INTEGER NOT NULL,
+            sold_at      TEXT    NOT NULL   -- format ISO: 'YYYY-MM-DD'
+        )
+    """)
+
+    # seed hanya kalau tabel masih kosong
+    if conn.execute("SELECT COUNT(*) FROM sales").fetchone()[0] == 0:
+        samples = [
+            # 2023 — supaya filter tahun di 10.4 punya data beda
+            ("Nike 1",     2,  25000, "2023-11-10"),
+            ("Vans 1",     3, 480000, "2023-12-05"),
+            # 2024
+            ("Nike 1",     3,  25000, "2024-01-15"),
+            ("Adidas 1",   5, 200000, "2024-01-20"),
+            ("Nike 2",     2, 350000, "2024-02-10"),
+            ("Adidas 2",   4, 410000, "2024-02-25"),
+            ("Converse 1", 1, 550000, "2024-03-05"),
+            ("Vans 1",     6, 480000, "2024-03-18"),
+            ("Nike 1",     7,  25000, "2024-04-10"),
+            ("Adidas 2",   3, 410000, "2024-04-22"),
+            ("Nike 2",     5, 350000, "2024-05-08"),
+            ("Converse 1", 2, 550000, "2024-05-19"),
+            ("Vans 1",     4, 480000, "2024-06-03"),
+            ("Adidas 1",   8, 200000, "2024-06-15"),
+        ]
+        # executemany + placeholder '?' → aman (tidak ada string SQL yang dirakit manual)
+        conn.executemany(
+            "INSERT INTO sales (product_name, quantity, price, sold_at) "
+            "VALUES (?, ?, ?, ?)",
+            samples,
+        )
+    conn.commit()
+    conn.close()
+
+
+BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+         "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+
+
+@app.route("/api/sales-chart")
+def sales_chart():
+    """Agregasi SQL: omzet per bulan → JSON siap-grafik {labels, values}."""
+    tahun = request.args.get("tahun", type=int)   # ?tahun=2024 — opsional
+
+    # strftime('%m', sold_at) → '01'..'12' (string), cast jadi integer
+    sql = """
+        SELECT CAST(strftime('%m', sold_at) AS INTEGER) AS bulan,
+               SUM(quantity * price)                   AS total
+        FROM sales
+    """
+    params = []
+    if tahun:
+        sql += " WHERE strftime('%Y', sold_at) = ?"
+        params.append(str(tahun))
+
+    sql += " GROUP BY bulan ORDER BY bulan"
+
+    conn = get_db()
+    rows = conn.execute(sql, params).fetchall()
+    conn.close()
+
+    return jsonify({
+        "labels": [BULAN[r["bulan"] - 1] for r in rows],   # 1 → 'Jan', 2 → 'Feb', ...
+        "values": [r["total"] for r in rows],
+    })
+
+
+# ===== endpoint lama tetap jalan (Bagian 8.4) =====
+@app.route("/api/products")
+def get_products():
+    with open("data/products.json", "r", encoding="utf-8") as f:
+        return jsonify(json.load(f))
+
+
+if __name__ == "__main__":
+    init_db()          # tabel + seed (sekali saja)
+    app.run(debug=True, port=5000)
+```
+
+Restart Flask (`Ctrl+C`, lalu `python app.py`), buka **`http://localhost:5000/api/sales-chart`**. Kalau muncul:
+
+```json
+{
+  "labels": ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Nov", "Des"],
+  "values": [1075000, 1940000, 3430000, 1405000, 2850000, 3840000, 1490000, 1440000]
+}
+```
+
+— **kamu baru saja mengubah tabel SQL jadi JSON siap-grafik.** 🎉
+
+**Bedah 3 hal penting:**
+
+| Bagian | Artinya |
+|---|---|
+| `CREATE TABLE IF NOT EXISTS` | idempoten: jalan berkali-kali aman, tidak error |
+| `SUM(quantity * price)` + `GROUP BY bulan` | agregasi **di database**, bukan loop Python — SQL yang menghitung |
+| `?` + `params` | *parameterized query* — nilai disisipkan aman oleh sqlite3, **mencegah SQL injection** |
+
+**Intip isi database tanpa GUI:**
+
+```bash
+cd backend
+sqlite3 sales.db ".tables"                        # → sales
+sqlite3 sales.db "SELECT * FROM sales LIMIT 5;"   # intip baris
+sqlite3 sales.db "SELECT product_name, SUM(quantity*price) AS omzet FROM sales GROUP BY product_name ORDER BY omzet DESC;"
+```
+
+> **`sqlite3` CLI mungkin belum ada** — tidak wajib; kalau tidak terpasang, semua operasi tetap bisa dari Flask / `python -c "import sqlite3; ..."`.
+>
+> **Format tanggal `sold_at`:** SQLite tidak punya tipe tanggal — kita simpan sebagai **TEXT ISO `'YYYY-MM-DD'`**. Dengan format ini, `strftime('%m', sold_at)` dan perbandingan `>=` berfungsi urut abjad=urut waktu. Kalau formatnya acak (`'15/01/2024'`), fungsi SQL tanggal akan salah — jadi **disiplin format** adalah kebiasaan baik.
+
+---
+
+### 10.2 Vue: Ambil Data + Render Chart.js (20 menit)
+
+Install Chart.js di proyek Vue (bukan di backend):
+
+```bash
+cd ..          # kembali ke root toko-sepatu/
+npm install chart.js
+```
+
+Buat komponen `src/components/PenjualanChart.vue`:
+
+```vue
+<script setup lang="ts">
+import { ref, onMounted, onBeforeUnmount } from 'vue'
+import Chart from 'chart.js/auto'   // 'auto' = semua jenis chart tersedia
+
+const canvasRef  = ref<HTMLCanvasElement | null>(null)
+const memuat     = ref(true)
+const pesanError = ref('')
+let chartInstance: Chart | null = null   // simpan biar bisa di-destroy
+
+onMounted(async () => {
+  try {
+    const res = await fetch('http://localhost:5000/api/sales-chart')
+    if (!res.ok) throw new Error('Server menjawab: ' + res.status)
+    const data = await res.json()
+
+    // Chart.js butuh <canvas> yang SUDAH ada di DOM → render di dalam onMounted
+    if (!canvasRef.value) return
+    chartInstance = new Chart(canvasRef.value, {
+      type: 'bar',
+      data: {
+        labels: data.labels,
+        datasets: [{
+          label: 'Omzet (Rp)',
+          data: data.values,
+          backgroundColor: '#0e0e11',
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,   // biar tinggi ikut CSS wrapper
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              // tooltip: "Rp 1.075.000" bukan angka mentah
+              label: (ctx) => 'Rp ' + ctx.parsed.y.toLocaleString('id-ID')
+            }
+          }
+        },
+        scales: {
+          y: {
+            ticks: {
+              // sumbu Y: tampil dalam "jt" supaya ringkas
+              callback: (v) => 'Rp ' + (Number(v) / 1_000_000).toFixed(1) + 'jt'
+            }
+          }
+        }
+      }
+    })
+  } catch (err: any) {
+    pesanError.value = 'Gagal memuat chart: ' + err.message
+  } finally {
+    memuat.value = false
+  }
+})
+
+// Penting: lepas canvas dari Chart.js saat komponen di-unmount —
+// mencegah memory leak kalau nanti komponen dipasang-lepas berkali-kali.
+onBeforeUnmount(() => { chartInstance?.destroy() })
+</script>
+
+<template>
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <h5 class="card-title">📊 Penjualan per Bulan</h5>
+
+      <div v-if="memuat" class="text-center py-5">
+        <div class="spinner-border"></div>
+      </div>
+      <div v-else-if="pesanError" class="alert alert-danger mb-0">
+        {{ pesanError }}
+      </div>
+      <div v-else class="chart-wrapper">
+        <!-- ref="canvasRef" → script bisa akses elemen ini -->
+        <canvas ref="canvasRef"></canvas>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.chart-wrapper {
+  position: relative;   /* wajib untuk chart responsive */
+  height: 300px;        /* tinggi tetap — Chart.js isi sisanya */
+}
+</style>
+```
+
+**Bedah cepat perbedaan dari pola Bagian 8:**
+
+| Kode | Kenapa perlu |
+|---|---|
+| `import Chart from 'chart.js/auto'` | `auto` mendaftarkan semua jenis chart + komponen — tak perlu setup manual |
+| `canvasRef = ref(null)` | Vue template ref: cara mengakses elemen DOM dari script, tanpa `getElementById` |
+| render chart di `onMounted` | `<canvas>` harus ada di DOM **dulu** baru Chart.js bisa menggambar |
+| `maintainAspectRatio: false` + wrapper `height: 300px` | Chart.js defaultnya mengunci rasio 2:1; mematikan ini = tinggi bebas diatur CSS |
+| `chartInstance?.destroy()` | Chart.js menyimpan listener/animasi — kalau komponen hilang tanpa destroy, memory bocor |
+
+---
+
+### 10.3 Pasang di Dashboard (5 menit)
+
+Gampangnya: tambah "halaman" chart di dashboard Bagian 9 lewat state `menuAktif` di sidebar.
+
+**App.vue — script:** tambahkan import + state (biarkan state lama tetap ada):
+
+```ts
+import PenjualanChart from '@/components/PenjualanChart.vue'
+
+const menuAktif = ref('product')   // 'product' | 'chart'
+```
+
+**Sidebar — dua menu yang kini berfungsi:**
+
+```html
+<li class="nav-item">
+  <a class="nav-link" href="#" :class="menuAktif === 'product' ? 'text-white aktif' : 'text-white-50'"
+     @click.prevent="menuAktif = 'product'">📦 Product</a>
+</li>
+<li class="nav-item">
+  <a class="nav-link" href="#" :class="menuAktif === 'chart' ? 'text-white aktif' : 'text-white-50'"
+     @click.prevent="menuAktif = 'chart'">📊 Penjualan</a>
+</li>
+```
+
+**Area kanan — tukar konten berdasarkan `menuAktif`:**
+
+```html
+<!-- area isi di dalam <div class="col"> -->
+<div v-if="menuAktif === 'product'">
+  <!-- topbar tabs + galeri/detail dari Bagian 9 (tidak berubah) -->
+</div>
+
+<div v-else-if="menuAktif === 'chart'" class="p-3">
+  <PenjualanChart />
+</div>
+```
+
+Simpan → klik **📊 Penjualan** di sidebar → chart batang muncul dengan omzet per bulan, tooltip memformat rupiah, sumbu Y dalam "jt". Klik **📦 Product** → semua kembali seperti Bagian 9. **Dua "halaman" tanpa reload, satu state `menuAktif`.**
+
+---
+
+### 10.4 Bonus: Chart Reaktif — Filter Tahun (10 menit)
+
+Chart statis membosankan. Mari bikin **reaktif** — inti kenikmatan Vue + Chart.js: state filter berubah → fetch ulang → chart **beranimasi** mengikuti data baru, bukan render ulang penuh.
+
+Endpoint di 10.1 sudah menerima `?tahun=...`. Sekarang sisi Vue. Ganti seluruh `PenjualanChart.vue` jadi versi ini:
+
+```vue
+<script setup lang="ts">
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import Chart from 'chart.js/auto'
+
+const canvasRef  = ref<HTMLCanvasElement | null>(null)
+const memuat     = ref(true)
+const pesanError = ref('')
+const tahun      = ref(2024)            // ← state filter
+let chartInstance: Chart | null = null
+
+async function muatChart() {
+  memuat.value = true
+  pesanError.value = ''
+  try {
+    const res = await fetch(
+      `http://localhost:5000/api/sales-chart?tahun=${tahun.value}`
+    )
+    if (!res.ok) throw new Error('Server menjawab: ' + res.status)
+    const data = await res.json()
+
+    if (!chartInstance) {
+      // Pertama kali: buat chart dari nol
+      if (!canvasRef.value) return
+      chartInstance = new Chart(canvasRef.value, {
+        type: 'bar',
+        data: {
+          labels: data.labels,
+          datasets: [{
+            label: 'Omzet (Rp)',
+            data: data.values,
+            backgroundColor: '#0e0e11',
+            borderRadius: 6,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => 'Rp ' + ctx.parsed.y.toLocaleString('id-ID')
+              }
+            }
+          },
+          scales: {
+            y: { ticks: {
+              callback: (v) => 'Rp ' + (Number(v) / 1_000_000).toFixed(1) + 'jt'
+            } }
+          }
+        }
+      })
+    } else {
+      // Sudah ada: cukup GANTI data — Chart.js menganimasikan perubahannya
+      chartInstance.data.labels = data.labels
+      chartInstance.data.datasets[0].data = data.values
+      chartInstance.update()
+    }
+  } catch (err: any) {
+    pesanError.value = 'Gagal memuat: ' + err.message
+  } finally {
+    memuat.value = false
+  }
+}
+
+onMounted(muatChart)
+watch(tahun, muatChart)                 // tahun berubah → fetch ulang → chart update
+onBeforeUnmount(() => { chartInstance?.destroy() })
+</script>
+
+<template>
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="card-title mb-0">📊 Penjualan per Bulan</h5>
+        <select v-model.number="tahun" class="form-select w-auto">
+          <option :value="2023">2023</option>
+          <option :value="2024">2024</option>
+        </select>
+      </div>
+
+      <div v-if="memuat" class="text-center py-5">
+        <div class="spinner-border"></div>
+      </div>
+      <div v-else-if="pesanError" class="alert alert-danger mb-0">
+        {{ pesanError }}
+      </div>
+      <div v-else class="chart-wrapper">
+        <canvas ref="canvasRef"></canvas>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.chart-wrapper { position: relative; height: 300px; }
+</style>
+```
+
+**Alur yang perlu kamu pahami (baca pelan-pelan):**
+
+1. `tahun = ref(2024)` — state filter, biasa saja
+2. Ganti dropdown → `tahun.value` berubah → **`watch(tahun, ...)`** memicu `muatChart()`
+3. `fetch` dengan query param → Flask memfilter di SQL (`WHERE strftime('%Y', ...) = ?`) → JSON baru
+4. Chart sudah ada? **`chartInstance.data = ...; chartInstance.update()`** — Chart.js menganimasikan transisi batang
+5. Chart belum ada? Bikin dari nol (kondisi `onMounted` pertama)
+
+**Kenapa update ≠ recreate?** Karena `new Chart(canvas, ...)` di canvas yang sama akan **menumpuk** instance lama (memory leak + listener ganda). Update via `.data` + `.update()` = perilaku resmi Chart.js untuk data yang berubah.
+
+> **Catatan `v-model.number`:** tanpa `.number`, `tahun.value` jadi string `"2024"`; dengan `.number` jadi number `2024` — dan template literal `${tahun.value}` sama saja hasilnya. Tapi konsistensi tipe penting begitu nilainya dipakai di `computed`/perbandingan.
+
+> **Coba 2023:** data 2023 kita hanya Nov–Des, jadi chart menyusut jadi 2 batang — bukti filter bekerja di SQL, bukan di Vue.
+
+---
+
+### 10.5 Tabel Penyelamatan Tambahan
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| `no such table: sales` | `init_db()` belum jalan | jalankan `python app.py` sekali; pastikan `init_db()` dipanggil di `__main__` |
+| Chart kosong padahal API benar | `tahun` dipilih yang tidak ada datanya | coba `?tahun=2024` di browser |
+| `labels`/`values` kosong | `sold_at` bukan format ISO | cek `SELECT sold_at FROM sales LIMIT 3;` |
+| Tooltip error `toLocaleString` | `parsed.y` bukan number | pastikan `values` dari API berupa integer (bukan string) |
+| Chart dobel saat pindah halaman bolak-balik | `destroy()` tidak dipanggil | pastikan `onBeforeUnmount` ada |
+| `Cannot read properties of null (reading 'getContext')` | canvas belum ada saat `new Chart` | jangan render chart di luar `onMounted` / sebelum `v-else` selesai |
+| `sqlite3.OperationalError: database is locked` | ada proses lain memegang `sales.db` | tutup `sqlite3` CLI / restart Flask |
+
+---
+
 ## Ringkasan Perjalanan
 
 | Tahap | Yang Dipelajari | Manfaat |
@@ -2322,6 +2773,9 @@ Simpan, lalu uji alurnya pelan-pelan: **klik kartu** → bingkai kuning menyala 
 | fetch + async/await (Bagian 8) | `try/catch/finally`, loading/error state | Frontend ↔ backend terhubung |
 | Grid deep-dive (Bagian 6) | `container/row/col`, breakpoint, gutter, nesting | Kerangka halaman apa pun bisa dibaca & dirakit |
 | Dashboard master–detail (Bagian 9) | `col-auto`, `nav-tabs`, `ref(null)`, emit kedua | Layout ala aplikasi nyata (email/VS Code) |
+| SQLite + SQL (Bagian 10) | `CREATE TABLE`, `GROUP BY`, `SUM`, `strftime`, parameterized query | Database sungguhan + agregasi di SQL |
+| Chart.js di Vue (Bagian 10) | template ref `<canvas>`, `new Chart`, `update()`, `destroy()` | Data → grafik interaktif |
+| `watch` + filter (Bagian 10) | state filter → fetch ulang → chart animasi | Chart **reaktif**, bukan statis |
 
 ## Saran Latihan Selanjutnya
 
@@ -2330,9 +2784,14 @@ Simpan, lalu uji alurnya pelan-pelan: **klik kartu** → bingkai kuning menyala 
 3. **Tantangan Bagian 7** — tombol hapus anggota (emit baru), tutup dropdown saat klik di luar *(hint: `onMounted` + `addEventListener` di `document`)*, refactor dropdown jadi komponen `PilihKategori.vue`
 4. **Tantangan Bagian 8** — filter "best seller saja" dengan checkbox (hint: gabung `computed` + `v-model` di checkbox), urutkan product termurah → termahal (hint: `computed` + `.sort((a, b) => a.harga - b.harga)`), ganti foto di `public/` dengan foto sepatu sendiri
 5. **Dashboard Bagian 9** — pindahkan pencarian ke topbar; hidupkan menu sidebar (klik "Keranjang" → isi keranjang tampil di panel kanan); ganti `col-lg-8/4` → `col-xl-8/4` dan amati kapan panel menumpuk
-6. **Arah baru: kirim data balik ke server** — checkout keranjang dengan `fetch` metode POST: `method: 'POST'`, `headers: {'Content-Type': 'application/json'}`, `body: JSON.stringify(keranjang)` — kebalikan dari Bagian 8
-7. **Satu server saja** — `npm run build` menghasilkan folder `dist`; suruh Flask menyajikannya → CORS tidak diperlukan
-8. **Level framework berikutnya** — Vue Router (URL sungguhan + `<RouterView>`), Pinia (state management), atau `npm create vue@latest` untuk proyek lengkap
-9. **Dokumentasi resmi** — [vuejs.org/guide](https://vuejs.org/guide/introduction.html), [getbootstrap.com](https://getbootstrap.com/docs/5.3/getting-started/introduction/), [Flask](https://flask.palletsprojects.com/), [fetch di MDN](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)
+6. **Tantangan Bagian 10 — chart lain** — ganti `type: 'bar'` → `'line'` (tren), `'pie'` / `'doughnut'` (komposisi per produk). Data sama, tampilan beda.
+7. **Chart per produk** — endpoint `/api/sales-by-product` (`GROUP BY product_name`), sumbu X = nama product. Reuse seluruh komponen `PenjualanChart` — hanya URL dan label yang beda.
+8. **Dua chart berdampingan** — `<div class="row"><div class="col-lg-6"><PenjualanChart /></div><div class="col-lg-6"><ChartProduk /></div></div>` — rekap grid 6.3 sekaligus.
+9. **Upload CSV → chart** — form di Vue POST ke Flask, Flask `executemany` ke tabel `sales`, frontend refetch. Ini melengkapi siklus **tulis → baca → visualisasi**.
+10. **Export chart ke PNG** — `chartInstance.toBase64Image()` → tombol "Unduh" di Vue. Satu baris.
+11. **Kirim data balik ke server** — checkout keranjang dengan `fetch` metode POST: `method: 'POST'`, `headers: {'Content-Type': 'application/json'}`, `body: JSON.stringify(keranjang)` — kebalikan dari Bagian 8
+12. **Satu server saja** — `npm run build` menghasilkan folder `dist`; suruh Flask menyajikannya → CORS tidak diperlukan
+13. **Level framework berikutnya** — Vue Router (URL sungguhan + `<RouterView>`), Pinia (state management), atau `npm create vue@latest` untuk proyek lengkap
+14. **Dokumentasi resmi** — [vuejs.org/guide](https://vuejs.org/guide/introduction.html), [getbootstrap.com](https://getbootstrap.com/docs/5.3/getting-started/introduction/), [Flask](https://flask.palletsprojects.com/), [fetch di MDN](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch), [Chart.js](https://www.chartjs.org/docs/latest/), [SQLite](https://www.sqlite.org/lang.html)
 
-Selamat belajar! Kalau ada bagian yang mau diperdalam (slots, `watch`, lifecycle lengkap, props validation, atau deploy ke internet), tinggal tanya saja. 💪
+Selamat belajar! Kalau ada bagian yang mau diperdalam (slots, `watch` mendalam, lifecycle lengkap, props validation, atau deploy ke internet), tinggal tanya saja. 💪
