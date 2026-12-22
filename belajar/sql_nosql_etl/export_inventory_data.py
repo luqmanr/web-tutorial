@@ -22,8 +22,8 @@ os.makedirs(DATA_DIR, exist_ok=True)
 
 def export_to_sqlite(mssql_cur):
     db_path = os.path.join(DATA_DIR, 'data_retail.db')
-    if os.path.exists(db_path):
-        os.remove(db_path)
+    # if os.path.exists(db_path):
+    #     os.remove(db_path)
     sl_conn = sqlite3.connect(db_path)
     sl_cur = sl_conn.cursor()
 
@@ -61,7 +61,8 @@ def export_to_sqlite(mssql_cur):
             product_id INT, 
             product_category TEXT, 
             stock_qty INT, 
-            last_updated DATETIME)"""
+            last_updated DATETIME)
+            """
     
     try:
         sl_cur.execute(sqlite_ensure_db)
@@ -80,7 +81,8 @@ def export_to_sqlite(mssql_cur):
             product_category, 
             stock_qty, 
             last_updated)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)"""
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """
     try:
         sl_cur.executemany(sqlite_insert_query, rows)
         sl_conn.commit()

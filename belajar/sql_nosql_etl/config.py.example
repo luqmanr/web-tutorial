@@ -1,5 +1,6 @@
 MSSQL_CONFIG = {
     "server": "localhost",
+    "port": 51433,
     "database": "dbname",
     "username": "usrname",
     "password": "AVERYsecurePASSWORD123!",

@@ -1,33 +1,33 @@
 <template>
 
-  <div class="hero-section">
-    <h1>Ini aplikasi Vue Luqman</h1>
-    <p>Ini adalah lorem ipsum</p>
+  <div class="container">
 
-    <div v-if="isLoading">Loading...</div>
-
-    <div v-else class="product-section">
-      <h2 class="text-center mb-4">List Product</h2>
-      <div class="container">
-        <div class="row g-4 justify-content-center">
-          <div
-            class="col-md-6 d-flex justify-content-center"
-            v-for="product in products"
-            :key="product.id || product.name"
-          >
-            <ProductCard
-              class="w-100"
-              :name="product.name"
-              :image="product.image"
-              :harga="product.price"
-              :stock="product.stock"
-              :rating="product.rating"
-              :bestSeller="product.bestSeller"
-            />
-          </div>
-        </div>
+    <div class="row align-items-center">
+      <div class="border col-12 col-md-6 text-center text-md-start">
+        <h1>{{ resp }}</h1>
       </div>
     </div>
+
+    <div class="row g-4">
+      <!-- 1. Column wrapper handles the grid width and gutter spacing -->
+      <div 
+        v-for="product in products" 
+        :key="product.id" 
+        class="col-6 col-md-3">
+        
+        <!-- 2. Inner card sits inside the column's padded area -->
+        <div class="card shadow-sm h-100">
+          <img :src="getImageUrl(product.image)" class="card-img-top" alt="Product Image">
+
+          <div class="card-body">
+            <h5 class="card-title">{{ product.name }}</h5>
+            <p class="card-text">Harga: Rp {{ product.price.toLocaleString() }}</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+      
   </div>
 
 </template>
@@ -36,51 +36,16 @@
 
   import { ref, onMounted } from 'vue';
 
-  import ProductCard from '@/components/ProductCard.vue';
-
-  const products = ref([])
-  const isLoading = ref(true)
+  const resp = ref();
 
   onMounted(async () => {
-    const response = await fetch("http://localhost:7001/api/products")
-    const data = await response.json()
-    products.value = data
-    isLoading.value = false
+    const response = await fetch("http://localhost:5000")
+    const data = await response.text()
+    console.log(data)
+    resp.value = data
   })
 
 </script>
 
 <style>
-body {
-  font-family: Arial, Helvetica, sans-serif;
-  color: red;
-}
-</style>
-
-<style scoped>
-
-.hero-section {
-  background-color: rgb(14, 14, 17);
-  text-align: center;
-  /* color: white; */
-  padding: 2rem;
-  border-radius: 12px;
-  text-align: center;
-  margin-bottom: 2rem;
-
-  /* Pengaturan Gambar Background */
-  background-image: url('@/assets/hero-bg.jpg'); /* Atau path relatif: url('../assets/hero-bg.jpg') */
-  background-size: cover;       /* Memastikan gambar menutupi seluruh kontainer */
-  background-position: center;  /* Posisikan gambar tepat di tengah */
-  background-repeat: no-repeat; /* Mencegah gambar diulang/tiled */
-}
-.product-section {
-  text-align: center;
-  justify-items: center;
-}
-.product-list {
-  gap: 20px;
-  display: flex;
-}
-
 </style>

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8">
+<style>
+    body { font-family: Arial, sans-serif; background: #f8f9fa; margin: 0; padding: 20px; }
+    .container { max-width: 700px; margin: 0 auto; background: white; border-radius: 8px;
+                  padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    h1 { color: #333; font-size: 22px; margin: 0 0 5px 0; }
+    .date { color: #888; font-size: 13px; margin-bottom: 20px; }
+    .summary { background: #ffc107; color: white; padding: 15px 20px; border-radius: 8px;
+                margin-bottom: 25px; text-align: center; }
+    .summary .big { font-size: 28px; font-weight: bold; }
+    .summary .label { font-size: 12px; opacity: 0.9; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 25px; }
+    th { background: #f1f3f5; text-align: left; padding: 10px 12px; font-size: 12px;
+          color: #555; text-transform: uppercase; }
+    td { padding: 8px 12px; border-bottom: 1px solid #eee; font-size: 14px; }
+    .num { text-align: right; font-family: monospace; }
+    .footer { text-align: center; color: #aaa; font-size: 11px; margin-top: 20px; }
+    h2 { font-size: 16px; color: #333; margin: 20px 0 10px 0; border-bottom: 2px solid #f1f3f5;
+          padding-bottom: 5px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>📊 Laporan Penjualan Borma</h1>
+    <div class="date">2026-03-31</div>
+
+    <div class="summary">
+        <div class="label">Total Penjualan Hari Ini</div>
+        <div class="big">Rp 66,318,300</div>
+        <div class="label">82 transaksi dari 10 cabang</div>
+    </div>
+
+    <h2>🏪 Penjualan per Cabang</h2>
+    <table>
+        <thead><tr><th>#</th><th>Cabang</th><th>Penjualan</th><th>Transaksi</th></tr></thead>
+        <tbody>
+        <tr>
+            <td>🥇</td>
+            <td>Borma Setiabudi</td>
+            <td class="num">Rp 13,329,900</td>
+            <td class="num">16</td>
+        </tr>
+        <tr>
+            <td>#2</td>
+            <td>Borma Dakota</td>
+            <td class="num">Rp 9,766,000</td>
+            <td class="num">12</td>
+        </tr>
+        <tr>
+            <td>#3</td>
+            <td>Borma Dago</td>
+            <td class="num">Rp 9,311,900</td>
+            <td class="num">10</td>
+        </tr>
+        <tr>
+            <td>#4</td>
+            <td>Borma Cirebon</td>
+            <td class="num">Rp 6,971,000</td>
+            <td class="num">10</td>
+        </tr>
+        <tr>
+            <td>#5</td>
+            <td>Borma Tangerang</td>
+            <td class="num">Rp 6,733,200</td>
+            <td class="num">9</td>
+        </tr>
+        <tr>
+            <td>#6</td>
+            <td>Borma Cimahi</td>
+            <td class="num">Rp 6,413,800</td>
+            <td class="num">9</td>
+        </tr>
+        <tr>
+            <td>#7</td>
+            <td>Borma Bogor</td>
+            <td class="num">Rp 4,829,300</td>
+            <td class="num">6</td>
+        </tr>
+        <tr>
+            <td>#8</td>
+            <td>Borma Sukabumi</td>
+            <td class="num">Rp 4,084,100</td>
+            <td class="num">5</td>
+        </tr>
+        <tr>
+            <td>#9</td>
+            <td>Borma Bekasi</td>
+            <td class="num">Rp 3,840,300</td>
+            <td class="num">4</td>
+        </tr>
+        <tr>
+            <td>#10</td>
+            <td>Borma Depok</td>
+            <td class="num">Rp 1,038,800</td>
+            <td class="num">1</td>
+        </tr></tbody>
+    </table>
+
+    <h2>📂 Penjualan per Kategori</h2>
+    <table>
+        <thead><tr><th>Kategori</th><th>Penjualan</th><th>Qty</th></tr></thead>
+        <tbody>
+        <tr>
+            <td>Pembersih Rumah</td>
+            <td class="num">Rp 7,052,700</td>
+            <td class="num">92</td>
+        </tr>
+        <tr>
+            <td>Susu & Olahan Susu</td>
+            <td class="num">Rp 6,811,200</td>
+            <td class="num">102</td>
+        </tr>
+        <tr>
+            <td>Makanan & Perlengkapan Hewan</td>
+            <td class="num">Rp 6,810,700</td>
+            <td class="num">113</td>
+        </tr>
+        <tr>
+            <td>Makanan Ringan</td>
+            <td class="num">Rp 6,509,500</td>
+            <td class="num">98</td>
+        </tr>
+        <tr>
+            <td>Bumbu & Saus</td>
+            <td class="num">Rp 6,244,100</td>
+            <td class="num">139</td>
+        </tr>
+        <tr>
+            <td>Minuman</td>
+            <td class="num">Rp 5,569,600</td>
+            <td class="num">131</td>
+        </tr>
+        <tr>
+            <td>Perawatan Diri</td>
+            <td class="num">Rp 5,530,900</td>
+            <td class="num">89</td>
+        </tr>
+        <tr>
+            <td>Perlengkapan Bayi</td>
+            <td class="num">Rp 5,512,000</td>
+            <td class="num">118</td>
+        </tr>
+        <tr>
+            <td>Roti & Kue</td>
+            <td class="num">Rp 5,143,300</td>
+            <td class="num">89</td>
+        </tr>
+        <tr>
+            <td>Beras & Sembako</td>
+            <td class="num">Rp 4,914,400</td>
+            <td class="num">93</td>
+        </tr>
+        <tr>
+            <td>Produk Beku</td>
+            <td class="num">Rp 3,759,400</td>
+            <td class="num">85</td>
+        </tr>
+        <tr>
+            <td>Alat Tulis</td>
+            <td class="num">Rp 2,460,500</td>
+            <td class="num">74</td>
+        </tr></tbody>
+    </table>
+
+    <h2>🏆 Top 5 Produk Bulan Ini</h2>
+    <table>
+        <thead><tr><th>Produk</th><th>Kategori</th><th>Revenue</th><th>Qty</th></tr></thead>
+        <tbody>
+        <tr>
+            <td>Sabun Mandi Bayi</td>
+            <td>Perlengkapan Bayi</td>
+            <td class="num">Rp 46,561,000</td>
+            <td class="num">461</td>
+        </tr>
+        <tr>
+            <td>Roma Biskuit Susu</td>
+            <td>Roti & Kue</td>
+            <td class="num">Rp 45,977,600</td>
+            <td class="num">449</td>
+        </tr>
+        <tr>
+            <td>Floridina Mangga</td>
+            <td>Minuman</td>
+            <td class="num">Rp 44,200,000</td>
+            <td class="num">500</td>
+        </tr>
+        <tr>
+            <td>Popok Merries M</td>
+            <td>Perlengkapan Bayi</td>
+            <td class="num">Rp 43,337,600</td>
+            <td class="num">467</td>
+        </tr>
+        <tr>
+            <td>Pemutih Bayclin</td>
+            <td>Pembersih Rumah</td>
+            <td class="num">Rp 42,804,000</td>
+            <td class="num">435</td>
+        </tr></tbody>
+    </table>
+
+    <div class="footer">
+        Laporan otomatis dari Reporting DB &middot;
+        2026-06-27 05:53
+    </div>
+</div>
+</body>
+</html>

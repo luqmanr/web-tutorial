@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendar Heatmap — Penjualan Borma 2026</title>
+<style>
+    body { font-family: Arial, sans-serif; background: #f8f9fa; margin: 0; padding: 20px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 { color: #333; text-align: center; }
+    .summary { text-align: center; margin: 20px 0; color: #666; font-size: 14px; }
+    .month { background: white; border-radius: 8px; padding: 15px; margin-bottom: 20px;
+              box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .month h3 { margin: 0 0 10px 0; color: #333; font-size: 16px; }
+    .heatmap { border-collapse: collapse; width: 100%; }
+    .heatmap th { font-size: 10px; color: #888; padding: 2px; font-weight: normal; }
+    .heatmap td { text-align: center; padding: 6px 4px; font-size: 11px;
+                   border-radius: 3px; cursor: default; }
+    .heatmap td:hover { outline: 2px solid #333; }
+    td.empty { background: transparent; }
+    td.level-1 { background: #ebedf0; color: #666; }
+    td.level-2 { background: #7bc96f; color: white; }
+    td.level-3 { background: #239a3b; color: white; }
+    td.level-4 { background: #196127; color: white; }
+    .legend { display: flex; justify-content: center; align-items: center;
+               gap: 5px; margin: 20px 0; font-size: 12px; color: #666; }
+    .legend-box { width: 14px; height: 14px; border-radius: 3px; }
+    @media (max-width: 600px) {
+        .heatmap td { padding: 3px 1px; font-size: 9px; }
+        .month { padding: 10px; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>📅 Calendar Heatmap — Penjualan Borma</h1>
+    <p class="summary">
+        90 hari data &middot;
+        Total: Rp 8,089,356,300 &middot;
+        Rata-rata: Rp 89,881,736/hari
+    </p>
+    
+        <div class="month">
+            <h3>January 2026</h3>
+            <table class="heatmap">
+                <thead>
+                    <tr>
+                        <th>Sen</th><th>Sel</th><th>Rab</th><th>Kam</th>
+                        <th>Jum</th><th>Sab</th><th>Min</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="level-4" title="2026-01-01: Rp 92,154,500">1</td><td class="level-4" title="2026-01-02: Rp 103,116,600">2</td><td class="level-4" title="2026-01-03: Rp 91,972,400">3</td><td class="level-3" title="2026-01-04: Rp 61,112,500">4</td><td class="level-4" title="2026-01-05: Rp 91,640,400">5</td><td class="level-4" title="2026-01-06: Rp 114,845,700">6</td><td class="level-4" title="2026-01-07: Rp 103,586,400">7</td><td class="level-4" title="2026-01-08: Rp 102,932,500">8</td><td class="level-4" title="2026-01-09: Rp 103,848,900">9</td><td class="level-4" title="2026-01-10: Rp 107,748,600">10</td><td class="level-4" title="2026-01-11: Rp 103,797,900">11</td><td class="level-4" title="2026-01-12: Rp 116,269,300">12</td><td class="level-3" title="2026-01-13: Rp 81,214,800">13</td><td class="level-4" title="2026-01-14: Rp 95,935,500">14</td><td class="level-4" title="2026-01-15: Rp 105,798,300">15</td><td class="level-4" title="2026-01-16: Rp 95,170,100">16</td><td class="level-4" title="2026-01-17: Rp 110,552,000">17</td><td class="level-4" title="2026-01-18: Rp 88,421,200">18</td><td class="level-3" title="2026-01-19: Rp 82,330,600">19</td><td class="level-3" title="2026-01-20: Rp 85,514,400">20</td><td class="level-4" title="2026-01-21: Rp 92,570,400">21</td><td class="level-3" title="2026-01-22: Rp 82,571,500">22</td><td class="level-4" title="2026-01-23: Rp 96,523,100">23</td><td class="level-4" title="2026-01-24: Rp 110,013,200">24</td><td class="level-4" title="2026-01-25: Rp 97,069,000">25</td><td class="level-3" title="2026-01-26: Rp 83,095,300">26</td><td class="level-4" title="2026-01-27: Rp 107,762,300">27</td><td class="level-4" title="2026-01-28: Rp 102,081,200">28</td><td class="level-3" title="2026-01-29: Rp 74,873,700">29</td><td class="level-4" title="2026-01-30: Rp 98,521,800">30</td><td class="level-4" title="2026-01-31: Rp 95,417,100">31</td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="month">
+            <h3>February 2026</h3>
+            <table class="heatmap">
+                <thead>
+                    <tr>
+                        <th>Sen</th><th>Sel</th><th>Rab</th><th>Kam</th>
+                        <th>Jum</th><th>Sab</th><th>Min</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="level-3" title="2026-02-01: Rp 67,331,300">1</td><td class="level-4" title="2026-02-02: Rp 111,996,200">2</td><td class="level-4" title="2026-02-03: Rp 101,883,100">3</td><td class="level-3" title="2026-02-04: Rp 77,869,700">4</td><td class="level-3" title="2026-02-05: Rp 65,143,700">5</td><td class="level-4" title="2026-02-06: Rp 103,289,200">6</td><td class="level-4" title="2026-02-07: Rp 93,544,700">7</td><td class="level-3" title="2026-02-08: Rp 69,413,700">8</td><td class="level-4" title="2026-02-09: Rp 103,055,700">9</td><td class="level-3" title="2026-02-10: Rp 86,737,200">10</td><td class="level-3" title="2026-02-11: Rp 63,010,000">11</td><td class="level-4" title="2026-02-12: Rp 92,512,300">12</td><td class="level-3" title="2026-02-13: Rp 85,815,400">13</td><td class="level-3" title="2026-02-14: Rp 65,052,900">14</td><td class="level-3" title="2026-02-15: Rp 81,306,900">15</td><td class="level-4" title="2026-02-16: Rp 93,121,300">16</td><td class="level-4" title="2026-02-17: Rp 97,469,500">17</td><td class="level-4" title="2026-02-18: Rp 110,317,800">18</td><td class="level-3" title="2026-02-19: Rp 71,385,000">19</td><td class="level-4" title="2026-02-20: Rp 102,760,800">20</td><td class="level-3" title="2026-02-21: Rp 76,286,000">21</td><td class="level-3" title="2026-02-22: Rp 68,365,000">22</td><td class="level-3" title="2026-02-23: Rp 65,535,400">23</td><td class="level-3" title="2026-02-24: Rp 85,763,000">24</td><td class="level-3" title="2026-02-25: Rp 77,695,500">25</td><td class="level-4" title="2026-02-26: Rp 89,146,200">26</td><td class="level-4" title="2026-02-27: Rp 113,636,700">27</td><td class="level-4" title="2026-02-28: Rp 109,184,900">28</td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="month">
+            <h3>March 2026</h3>
+            <table class="heatmap">
+                <thead>
+                    <tr>
+                        <th>Sen</th><th>Sel</th><th>Rab</th><th>Kam</th>
+                        <th>Jum</th><th>Sab</th><th>Min</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="level-4" title="2026-03-01: Rp 107,322,300">1</td><td class="level-3" title="2026-03-02: Rp 65,108,200">2</td><td class="level-4" title="2026-03-03: Rp 108,847,100">3</td><td class="level-2" title="2026-03-04: Rp 57,749,300">4</td><td class="level-3" title="2026-03-05: Rp 83,202,900">5</td><td class="level-4" title="2026-03-06: Rp 98,098,700">6</td><td class="level-4" title="2026-03-07: Rp 115,400,700">7</td><td class="level-3" title="2026-03-08: Rp 78,744,900">8</td><td class="level-4" title="2026-03-09: Rp 109,791,500">9</td><td class="level-4" title="2026-03-10: Rp 107,521,100">10</td><td class="level-3" title="2026-03-11: Rp 74,936,500">11</td><td class="level-3" title="2026-03-12: Rp 75,227,100">12</td><td class="level-3" title="2026-03-13: Rp 74,838,000">13</td><td class="level-3" title="2026-03-14: Rp 59,280,100">14</td><td class="level-4" title="2026-03-15: Rp 94,883,700">15</td><td class="level-4" title="2026-03-16: Rp 93,085,300">16</td><td class="level-4" title="2026-03-17: Rp 92,924,600">17</td><td class="level-4" title="2026-03-18: Rp 91,366,500">18</td><td class="level-2" title="2026-03-19: Rp 56,076,400">19</td><td class="level-3" title="2026-03-20: Rp 75,716,500">20</td><td class="level-4" title="2026-03-21: Rp 98,928,300">21</td><td class="level-3" title="2026-03-22: Rp 82,449,400">22</td><td class="level-4" title="2026-03-23: Rp 87,615,200">23</td><td class="level-3" title="2026-03-24: Rp 64,861,700">24</td><td class="level-4" title="2026-03-25: Rp 94,472,500">25</td><td class="level-3" title="2026-03-26: Rp 77,769,800">26</td><td class="level-4" title="2026-03-27: Rp 98,276,000">27</td><td class="level-4" title="2026-03-28: Rp 108,803,800">28</td><td class="level-4" title="2026-03-29: Rp 115,776,400">29</td><td class="level-3" title="2026-03-30: Rp 66,873,200">30</td><td class="level-3" title="2026-03-31: Rp 66,318,300">31</td><td class="empty"></td><td class="empty"></td><td class="empty"></td></tr>
+                </tbody>
+            </table>
+        </div>
+    <div class="legend">
+        <span>Rendah</span>
+        <div class="legend-box" style="background:#ebedf0;"></div>
+        <div class="legend-box" style="background:#7bc96f;"></div>
+        <div class="legend-box" style="background:#239a3b;"></div>
+        <div class="legend-box" style="background:#196127;"></div>
+        <span>Tinggi</span>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peta Penjualan Borma</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9/dist/leaflet.js"></script>
+<style>
+    body { margin: 0; padding: 0; }
+    #map { width: 100vw; height: 100vh; }
+    .info {
+        padding: 6px 10px;
+        background: white;
+        border-radius: 5px;
+        box-shadow: 0 1px 5px rgba(0,0,0,0.2);
+        font: 14px Arial;
+    }
+    .legend {
+        line-height: 18px;
+        color: #555;
+        padding: 6px 10px;
+        background: white;
+        border-radius: 5px;
+        box-shadow: 0 1px 5px rgba(0,0,0,0.2);
+    }
+    .legend i {
+        width: 18px;
+        height: 18px;
+        float: left;
+        margin-right: 8px;
+        opacity: 0.7;
+    }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<script>
+    var map = L.map('map').setView([-6.6561, 107.30999], 10);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    
+        L.circleMarker([-6.732, 108.5523], {
+            radius: 50.0,
+            color: '#00ff00',
+            fillColor: '#00ff00',
+            fillOpacity: 0.7,
+            weight: 1
+        }).addTo(map)
+        .bindPopup(`
+            <b>Borma Cirebon</b><br>
+            Penjualan: Rp 847,279,900<br>
+            Transaksi: 15,210
+        `);
+        L.circleMarker([-6.8723, 107.5429], {
+            radius: 49.958638225691416,
+            color: '#01fe00',
+            fillColor: '#01fe00',
+            fillOpacity: 0.7,
+            weight: 1
+        }).addTo(map)
+        .bindPopup(`
+            <b>Borma Cimahi</b><br>
+            Penjualan: Rp 846,579,000<br>
+            Transaksi: 15,086
+        `);
+        L.circleMarker([-6.8853, 107.6172], {
+            radius: 49.474848866354556,
+            color: '#03fc00',
+            fillColor: '#03fc00',
+            fillOpacity: 0.7,
+            weight: 1
+        }).addTo(map)
+        .bindPopup(`
+            <b>Borma Dakota</b><br>
+            Penjualan: Rp 838,380,900<br>
+            Transaksi: 15,212
+        `);
+        L.circleMarker([-6.595, 106.8166], {
+            radius: 48.319575384710525,
+            color: '#09f600',
+            fillColor: '#09f600',
+            fillOpacity: 0.7,
+            weight: 1
+        }).addTo(map)
+        .bindPopup(`
+            <b>Borma Bogor</b><br>
+            Penjualan: Rp 818,804,100<br>
+            Transaksi: 14,798
+        `);
+        L.circleMarker([-6.1781, 106.63], {
+            radius: 48.26590362877722,
+            color: '#09f600',
+            fillColor: '#09f600',
+            fillOpacity: 0.7,
+            weight: 1
+        }).addTo(map)
+        .bindPopup(`
+            <b>Borma Tangerang</b><br>
+            Penjualan: Rp 817,894,600<br>
+            Transaksi: 14,759
+        `);
+        L.circleMarker([-6.3948, 106.8229], {
+            radius: 47.296342094271324,
+            color: '#0ef100',
+            fillColor: '#0ef100',
+            fillOpacity: 0.7,
+            weight: 1
+        }).addTo(map)
+        .bindPopup(`
+            <b>Borma Depok</b><br>
+            Penjualan: Rp 801,464,800<br>
+            Transaksi: 14,591
+        `);
+        L.circleMarker([-6.9175, 106.9274], {
+            radius: 47.00709293351583,
+            color: '#10ef00',
+            fillColor: '#10ef00',
+            fillOpacity: 0.7,
+            weight: 1
+        }).addTo(map)
+        .bindPopup(`
+            <b>Borma Sukabumi</b><br>
+            Penjualan: Rp 796,563,300<br>
+            Transaksi: 14,436
+        `);
+        L.circleMarker([-6.8956, 107.6105], {
+            radius: 46.99462361847602,
+            color: '#10ef00',
+            fillColor: '#10ef00',
+            fillOpacity: 0.7,
+            weight: 1
+        }).addTo(map)
+        .bindPopup(`
+            <b>Borma Dago</b><br>
+            Penjualan: Rp 796,352,000<br>
+            Transaksi: 14,460
+        `);
+        L.circleMarker([-6.8555, 107.5905], {
+            radius: 46.55178884805364,
+            color: '#12ed00',
+            fillColor: '#12ed00',
+            fillOpacity: 0.7,
+            weight: 1
+        }).addTo(map)
+        .bindPopup(`
+            <b>Borma Setiabudi</b><br>
+            Penjualan: Rp 788,847,900<br>
+            Transaksi: 14,371
+        `);
+        L.circleMarker([-6.2349, 106.9896], {
+            radius: 43.503321629605516,
+            color: '#22dd00',
+            fillColor: '#22dd00',
+            fillOpacity: 0.7,
+            weight: 1
+        }).addTo(map)
+        .bindPopup(`
+            <b>Borma Bekasi</b><br>
+            Penjualan: Rp 737,189,800<br>
+            Transaksi: 13,346
+        `);
+
+    var legend = L.control({position: 'bottomright'});
+    legend.onAdd = function(map) {
+        var div = L.DomUtil.create('div', 'legend');
+        div.innerHTML = '<b>Penjualan per Cabang</b><br><br>' +
+            '<i style="background:#00ff00;"></i> Rendah<br>' +
+            '<i style="background:#80ff00;"></i> Sedang<br>' +
+            '<i style="background:#ff8000;"></i> Tinggi<br>' +
+            '<i style="background:#ff0000;"></i> Tertinggi';
+        return div;
+    };
+    legend.addTo(map);
+</script>
+</body>
+</html>

@@ -1,26 +1,10 @@
-import mssql_python
 import sqlite3
 import os
-
-import config
-MSSQL_CONFIG = config.MSSQL_CONFIG
-
-"""
-https://pastebin.com/2vPqS0e2
-"""
-
-CONN_STR = (
-    f"SERVER={MSSQL_CONFIG['server']},{MSSQL_CONFIG['port']};"
-    f"DATABASE={MSSQL_CONFIG['database']};"
-    f"UID={MSSQL_CONFIG['username']};"
-    f"PWD={MSSQL_CONFIG['password']};"
-    "TrustServerCertificate=yes;"
-)
 
 DATA_DIR = './data'
 os.makedirs(DATA_DIR, exist_ok=True)
 
-def export_to_sqlite(mssql_cur):
+def export_to_sqlite():
     db_path = os.path.join(DATA_DIR, 'data_retail.db')
     sl_conn = sqlite3.connect(db_path)
     sl_cur = sl_conn.cursor()
@@ -37,8 +21,4 @@ def export_to_sqlite(mssql_cur):
         return
 
 if __name__ == '__main__':
-    print('Pastikan container MSSQL sudah jalan:')
-    conn = mssql_python.connect(CONN_STR, fast_executemany=True)
-    cur = conn.cursor()
-
-    export_to_sqlite(cur)
+    export_to_sqlite()

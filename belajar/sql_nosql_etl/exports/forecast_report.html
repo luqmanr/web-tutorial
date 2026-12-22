@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Forecast Report</title>
+<style>
+    body { font-family: Arial, sans-serif; background: #f8f9fa; padding: 20px; }
+    .container { max-width: 800px; margin: 0 auto; background: white; border-radius: 8px;
+                  padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    h1 { color: #333; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin: 20px 0; }
+    .card { background: #f1f3f5; padding: 15px; border-radius: 8px; text-align: center; }
+    .card .val { font-size: 20px; font-weight: bold; color: #333; }
+    .card .lbl { font-size: 11px; color: #888; }
+    table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+    th { background: #f1f3f5; text-align: left; padding: 10px; font-size: 12px; color: #555; }
+    td { padding: 8px 10px; border-bottom: 1px solid #eee; }
+    .num { text-align: right; font-family: monospace; }
+    img { max-width: 100%; border-radius: 8px; margin: 20px 0; }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>🔮 Sales Forecast — Borma 2026</h1>
+    <p>Berdasarkan data 90 hari terakhir (2026-01-01 s.d. 2026-03-31)</p>
+
+    <div class="stats">
+        <div class="card">
+            <div class="val">Rp 8,089,356,300</div>
+            <div class="lbl">Total Penjualan</div>
+        </div>
+        <div class="card">
+            <div class="val">Rp 89,881,737</div>
+            <div class="lbl">Rata-rata Harian</div>
+        </div>
+        <div class="card">
+            <div class="val">📈 naik</div>
+            <div class="lbl">Trend 7 hari ke depan</div>
+        </div>
+    </div>
+
+    <h2>Prediksi 7 Hari ke Depan</h2>
+    <table>
+        <thead><tr><th>Tanggal</th><th>Prediksi (Rp)</th><th>Interval Bawah</th><th>Interval Atas</th></tr></thead>
+        <tbody><tr><td>2026-04-01</td><td class="num">Rp 83,048,500</td><td class="num">Rp 70,591,225</td><td class="num">Rp 95,505,775</td></tr><tr><td>2026-04-02</td><td class="num">Rp 82,898,319</td><td class="num">Rp 70,463,571</td><td class="num">Rp 95,333,066</td></tr><tr><td>2026-04-03</td><td class="num">Rp 82,748,138</td><td class="num">Rp 70,335,917</td><td class="num">Rp 95,160,358</td></tr><tr><td>2026-04-04</td><td class="num">Rp 82,597,957</td><td class="num">Rp 70,208,263</td><td class="num">Rp 94,987,650</td></tr><tr><td>2026-04-05</td><td class="num">Rp 82,447,775</td><td class="num">Rp 70,080,609</td><td class="num">Rp 94,814,942</td></tr><tr><td>2026-04-06</td><td class="num">Rp 82,297,594</td><td class="num">Rp 69,952,955</td><td class="num">Rp 94,642,234</td></tr><tr><td>2026-04-07</td><td class="num">Rp 82,147,413</td><td class="num">Rp 69,825,301</td><td class="num">Rp 94,469,525</td></tr></tbody></table>
+
+    <img src="forecast_chart.png" alt="Forecast Chart">
+
+    <p style="color: #888; font-size: 11px;">
+        Metode: Linear Regression &middot; Interval: ±15% &middot;
+        Dibuat: 2026-06-27 05:53
+    </p>
+</div>
+</body>
+</html>

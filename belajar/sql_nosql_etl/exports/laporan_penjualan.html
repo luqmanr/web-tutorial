@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8">
+<style>
+    @page { margin: 2cm; }
+    body { font-family: 'Helvetica', 'Arial', sans-serif; font-size: 11px; color: #333; line-height: 1.4; }
+    h1 { font-size: 20px; color: #1a56db; border-bottom: 3px solid #1a56db; padding-bottom: 8px; }
+    h2 { font-size: 14px; color: #333; margin: 20px 0 8px 0; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+    .subtitle { color: #888; font-size: 11px; margin-bottom: 20px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+    th { background: #1a56db; color: white; padding: 6px 8px; font-size: 10px; text-align: left; }
+    td { padding: 5px 8px; border-bottom: 1px solid #eee; }
+    .num { text-align: right; font-family: 'Courier', monospace; }
+    .footer { text-align: center; color: #aaa; font-size: 9px; margin-top: 30px; border-top: 1px solid #ddd; padding-top: 10px; }
+    .summary { background: #f0f4ff; padding: 12px; border-radius: 6px; margin-bottom: 15px; }
+    .summary-grid { display: flex; justify-content: space-between; }
+    .summary-item { text-align: center; flex: 1; }
+    .summary-item .val { font-size: 16px; font-weight: bold; color: #1a56db; }
+    .summary-item .lbl { font-size: 9px; color: #888; }
+    tr:nth-child(even) { background: #f9f9f9; }
+</style>
+</head>
+<body>
+    <h1>Laporan Penjualan Borma Retail</h1>
+    <div class="subtitle">Periode: 2026-01 s.d. 2026-03 | Generated: 2026-06-27 05:55</div>
+
+    <div class="summary">
+        <div class="summary-grid">
+            <div class="summary-item">
+                <div class="val">Rp 8,089,356,300</div>
+                <div class="lbl">Total Penjualan</div>
+            </div>
+            <div class="summary-item">
+                <div class="val">146,269</div>
+                <div class="lbl">Total Barang Terjual</div>
+            </div>
+            <div class="summary-item">
+                <div class="val">10</div>
+                <div class="lbl">Cabang Aktif</div>
+            </div>
+            <div class="summary-item">
+                <div class="val">10,804</div>
+                <div class="lbl">Total Transaksi</div>
+            </div>
+        </div>
+    </div>
+
+    <h2>Ringkasan Bulanan</h2>
+    <table><thead><tr><th>Bulan</th><th>Penjualan</th><th>Qty</th><th>Rata-rata/Transaksi</th></tr></thead>
+    <tbody><tr><td>2026-01</td><td class="num">Rp 2,978,461,200</td><td class="num">53,781</td><td class="num">Rp 166,793</td></tr><tr><td>2026-02</td><td class="num">Rp 2,428,629,100</td><td class="num">44,142</td><td class="num">Rp 164,823</td></tr><tr><td>2026-03</td><td class="num">Rp 2,682,266,000</td><td class="num">48,346</td><td class="num">Rp 166,459</td></tr></tbody></table>
+
+    <h2>Penjualan per Cabang</h2>
+    <table><thead><tr><th>Cabang</th><th>Penjualan</th><th>Qty</th><th>Rata-rata/Transaksi</th></tr></thead>
+    <tbody><tr><td>🥇 Borma Cirebon</td><td class="num">Rp 847,279,900</td><td class="num">15,210</td><td class="num">Rp 166,435</td></tr><tr><td>🥈 Borma Cimahi</td><td class="num">Rp 846,579,000</td><td class="num">15,086</td><td class="num">Rp 169,030</td></tr><tr><td>🥉 Borma Dakota</td><td class="num">Rp 838,380,900</td><td class="num">15,212</td><td class="num">Rp 164,859</td></tr><tr><td> Borma Bogor</td><td class="num">Rp 818,804,100</td><td class="num">14,798</td><td class="num">Rp 166,756</td></tr><tr><td> Borma Tangerang</td><td class="num">Rp 817,894,600</td><td class="num">14,759</td><td class="num">Rp 167,374</td></tr><tr><td> Borma Depok</td><td class="num">Rp 801,464,800</td><td class="num">14,591</td><td class="num">Rp 162,945</td></tr><tr><td> Borma Sukabumi</td><td class="num">Rp 796,563,300</td><td class="num">14,436</td><td class="num">Rp 165,523</td></tr><tr><td> Borma Dago</td><td class="num">Rp 796,352,000</td><td class="num">14,460</td><td class="num">Rp 166,219</td></tr><tr><td> Borma Setiabudi</td><td class="num">Rp 788,847,900</td><td class="num">14,371</td><td class="num">Rp 165,369</td></tr><tr><td> Borma Bekasi</td><td class="num">Rp 737,189,800</td><td class="num">13,346</td><td class="num">Rp 165,737</td></tr></tbody></table>
+
+    <h2>Metode Pembayaran</h2>
+    <table><thead><tr><th>Metode</th><th>Total</th><th>Transaksi</th><th>%</th></tr></thead>
+    <tbody><tr><td>TUNAI</td><td class="num">Rp 1,653,453,400</td><td class="num">2,202</td><td class="num">20.4%</td></tr><tr><td>DEBIT</td><td class="num">Rp 1,642,211,100</td><td class="num">2,213</td><td class="num">20.3%</td></tr><tr><td>TRANSFER</td><td class="num">Rp 1,634,844,100</td><td class="num">2,202</td><td class="num">20.2%</td></tr><tr><td>QRIS</td><td class="num">Rp 1,624,256,700</td><td class="num">2,098</td><td class="num">20.1%</td></tr><tr><td>KREDIT</td><td class="num">Rp 1,534,591,000</td><td class="num">2,089</td><td class="num">19.0%</td></tr></tbody></table>
+
+    <h2>Top 10 Produk Bulan 2026-03</h2>
+    <table><thead><tr><th>Produk</th><th>Kategori</th><th>Revenue</th><th>Qty</th></tr></thead>
+    <tbody><tr><td>Sabun Mandi Bayi</td><td>Perlengkapan Bayi</td><td class="num">Rp 46,561,000</td><td class="num">461</td></tr><tr><td>Roma Biskuit Susu</td><td>Roti & Kue</td><td class="num">Rp 45,977,600</td><td class="num">449</td></tr><tr><td>Floridina Mangga</td><td>Minuman</td><td class="num">Rp 44,200,000</td><td class="num">500</td></tr><tr><td>Popok Merries M</td><td>Perlengkapan Bayi</td><td class="num">Rp 43,337,600</td><td class="num">467</td></tr><tr><td>Pemutih Bayclin</td><td>Pembersih Rumah</td><td class="num">Rp 42,804,000</td><td class="num">435</td></tr><tr><td>Susu Kental Manis Frisian Flag</td><td>Susu & Olahan Susu</td><td class="num">Rp 42,187,600</td><td class="num">427</td></tr><tr><td>Sabun Cuci Piring Sunlight</td><td>Pembersih Rumah</td><td class="num">Rp 41,906,000</td><td class="num">460</td></tr><tr><td>Cat Food Royal Canin</td><td>Makanan & Perlengkapan Hewan</td><td class="num">Rp 41,558,400</td><td class="num">416</td></tr><tr><td>Indomilk UHT Coklat 1L</td><td>Susu & Olahan Susu</td><td class="num">Rp 41,514,500</td><td class="num">395</td></tr><tr><td>Pasta Gigi Pepsodent</td><td>Perawatan Diri</td><td class="num">Rp 40,911,600</td><td class="num">412</td></tr></tbody></table>
+
+    <div class="footer">Laporan otomatis dari Reporting DB &middot; ETL Pipeline &middot; Borma Retail 2026</div>
+</body>
+</html>

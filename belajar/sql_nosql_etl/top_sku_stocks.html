@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventory Stock Leaderboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@200;400;500;700;900&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  :root {
+    --bg: #0f1117; --bg-raised: #181b23; --bg-card: #1e222d;
+    --fg: #e8e6e1; --fg-muted: #7a7d85;
+    --accent: #e5a329; --accent-dim: rgba(229,163,41,0.12);
+    --accent2: #3ecf8e; --accent2-dim: rgba(62,207,142,0.10);
+    --accent3: #f06449; --accent3-dim: rgba(240,100,73,0.10);
+    --border: #2a2e3a; --card-shadow: 0 4px 24px rgba(0,0,0,0.35);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; overflow-x: hidden; }
+  h1,h2,h3,h4 { font-family: 'Space Grotesk', sans-serif; }
+
+  .bg-blob { position: fixed; border-radius: 50%; filter: blur(120px); opacity: 0.2; pointer-events: none; z-index: 0; }
+  .blob-1 { width: 600px; height: 600px; background: var(--accent); top: -200px; left: -100px; }
+  .blob-2 { width: 400px; height: 400px; background: var(--accent2); bottom: -100px; right: -50px; }
+  .content-wrapper { position: relative; z-index: 1; }
+
+  /* Loading screen */
+  #loadingScreen {
+    position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; background: var(--bg); gap: 24px;
+  }
+  .loader-ring {
+    width: 56px; height: 56px; border: 3px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Drop zone */
+  #dropZone {
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 40px; gap: 20px;
+  }
+  .drop-area {
+    width: 100%; max-width: 520px; border: 2px dashed var(--border);
+    border-radius: 20px; padding: 60px 40px; text-align: center;
+    transition: border-color 0.3s, background 0.3s; cursor: pointer;
+  }
+  .drop-area:hover, .drop-area.dragover {
+    border-color: var(--accent); background: var(--accent-dim);
+  }
+
+  /* Error screen */
+  #errorScreen {
+    position: fixed; inset: 0; z-index: 200; display: none; flex-direction: column;
+    align-items: center; justify-content: center; background: var(--bg); gap: 16px; padding: 40px; text-align: center;
+  }
+
+  .tab-btn {
+    padding: 10px 24px; border-radius: 8px; font-weight: 600; font-size: 14px;
+    cursor: pointer; border: 1.5px solid transparent; background: transparent;
+    color: var(--fg-muted); transition: all 0.25s; font-family: 'Space Grotesk', sans-serif;
+  }
+  .tab-btn:hover { color: var(--fg); background: rgba(255,255,255,0.04); }
+  .tab-btn.active { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+
+  .period-select {
+    appearance: none; background: var(--bg-card); border: 1.5px solid var(--border);
+    color: var(--fg); padding: 10px 40px 10px 14px; border-radius: 8px; font-size: 14px;
+    font-family: 'DM Sans', sans-serif; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%237a7d85' viewBox='0 0 16 16'%3E%3Cpath d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center;
+  }
+  .period-select:focus { outline: none; border-color: var(--accent); }
+
+  .stat-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 24px; box-shadow: var(--card-shadow); transition: transform 0.2s, border-color 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.08); }
+
+  .chart-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 28px; box-shadow: var(--card-shadow);
+  }
+
+  .rank-badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 7px; font-weight: 700; font-size: 13px; font-family: 'Space Grotesk', sans-serif; }
+  .rank-1 { background: linear-gradient(135deg, #e5a329, #f0c95a); color: #1a1200; }
+  .rank-2 { background: linear-gradient(135deg, #8a9bae, #c0cdd8); color: #1a1f26; }
+  .rank-3 { background: linear-gradient(135deg, #b87333, #d4956a); color: #1a1000; }
+  .rank-default { background: var(--bg-raised); color: var(--fg-muted); }
+
+  .leaderboard-table { width: 100%; border-collapse: separate; border-spacing: 0 6px; }
+  .leaderboard-table th { text-align: left; padding: 8px 14px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-muted); font-weight: 600; }
+  .leaderboard-table td { padding: 14px; background: var(--bg-raised); font-size: 14px; }
+  .leaderboard-table tr td:first-child { border-radius: 10px 0 0 10px; }
+  .leaderboard-table tr td:last-child { border-radius: 0 10px 10px 0; }
+  .leaderboard-table tbody tr { transition: transform 0.15s; }
+  .leaderboard-table tbody tr:hover { transform: scale(1.005); }
+
+  .stock-bar-bg { height: 8px; border-radius: 4px; background: rgba(255,255,255,0.06); overflow: hidden; min-width: 100px; }
+  .stock-bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s cubic-bezier(0.22,1,0.36,1); }
+
+  .cat-pill { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+
+  .info-bar { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 12px; padding: 14px 20px; margin-bottom: 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; }
+  .info-chip { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .info-chip .label { color: var(--fg-muted); }
+  .info-chip .value { font-weight: 700; font-family: 'Space Grotesk', sans-serif; }
+
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--accent); padding: 14px 20px; border-radius: 10px; font-size: 13px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); z-index: 1000; transform: translateY(100px); opacity: 0; transition: all 0.35s cubic-bezier(0.22,1,0.36,1); }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+  .pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+  .fade-up { animation: fadeUp 0.5s ease forwards; }
+  .fade-up-d1 { animation-delay:0.05s; opacity:0; }
+  .fade-up-d2 { animation-delay:0.1s; opacity:0; }
+  .fade-up-d3 { animation-delay:0.15s; opacity:0; }
+  .fade-up-d4 { animation-delay:0.2s; opacity:0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pulse-dot { animation: none; }
+    .fade-up,.fade-up-d1,.fade-up-d2,.fade-up-d3,.fade-up-d4 { animation: none; opacity: 1; }
+    .loader-ring { animation: none; border-top-color: var(--accent); }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-blob blob-1"></div>
+<div class="bg-blob blob-2"></div>
+
+<!-- ====== LOADING SCREEN ====== -->
+<div id="loadingScreen">
+  <div class="loader-ring"></div>
+  <p id="loadingStatus" style="color: var(--fg-muted); font-size: 14px;">Initializing SQLite engine...</p>
+</div>
+
+<!-- ====== ERROR SCREEN ====== -->
+<div id="errorScreen">
+  <div style="width:64px;height:64px;border-radius:16px;background:var(--accent3-dim);display:flex;align-items:center;justify-content:center;">
+    <i class="fa-solid fa-triangle-exclamation text-2xl" style="color:var(--accent3);"></i>
+  </div>
+  <h2 style="font-size:20px;">Failed to Load Database</h2>
+  <p id="errorMessage" style="color:var(--fg-muted);font-size:14px;max-width:480px;"></p>
+  <button id="retryBtn" style="margin-top:8px;padding:10px 28px;border-radius:10px;background:var(--accent);color:#1a1200;font-weight:700;border:none;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:14px;">Try Again</button>
+</div>
+
+<!-- ====== DROP ZONE (fallback) ====== -->
+<div id="dropZone" style="display:none;">
+  <div style="width:72px;height:72px;border-radius:18px;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;">
+    <i class="fa-solid fa-database text-3xl" style="color:var(--accent);"></i>
+  </div>
+  <h2 style="font-size:22px;">Load Your Database</h2>
+  <p style="color:var(--fg-muted);font-size:14px;max-width:400px;text-align:center;">
+    Could not auto-load <code style="background:var(--bg-raised);padding:2px 8px;border-radius:4px;font-size:12px;">./data/data_retail.db</code>.<br>
+    Drag and drop the file below, or click to browse.
+  </p>
+  <div class="drop-area" id="dropArea" role="button" tabindex="0" aria-label="Drop SQLite database file here">
+    <i class="fa-solid fa-cloud-arrow-up text-4xl mb-4" style="color:var(--fg-muted);"></i>
+    <p style="font-weight:600;margin-bottom:4px;">Drop <code style="background:var(--bg-raised);padding:2px 8px;border-radius:4px;font-size:12px;">data_retail.db</code> here</p>
+    <p style="color:var(--fg-muted);font-size:13px;">or click to browse files</p>
+  </div>
+  <input type="file" id="fileInput" accept=".db,.sqlite,.sqlite3" style="display:none;">
+</div>
+
+<!-- ====== MAIN DASHBOARD ====== -->
+<div id="mainDashboard" class="content-wrapper" style="display:none;">
+
+  <header style="background:rgba(15,17,23,0.7);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);" class="sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div style="background:var(--accent);width:36px;height:36px;border-radius:10px;" class="flex items-center justify-center">
+          <i class="fa-solid fa-warehouse text-sm" style="color:#1a1200;"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold leading-tight">Stock Leaderboard</h1>
+          <p class="text-xs" style="color:var(--fg-muted);">Top SKUs by inventory quantity</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="pulse-dot inline-block w-2 h-2 rounded-full" style="background:var(--accent2);"></span>
+        <span class="text-xs" style="color:var(--fg-muted);">Connected to <code style="background:var(--bg-raised);padding:2px 6px;border-radius:4px;font-size:11px;">data_retail.db</code></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-8">
+
+    <!-- DB Info Bar -->
+    <div class="info-bar fade-up" id="infoBar"></div>
+
+    <!-- Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-8 fade-up">
+      <div class="flex gap-2" id="tabGroup" role="tablist">
+        <button class="tab-btn active" data-tab="daily" role="tab" aria-selected="true"><i class="fa-regular fa-calendar-days mr-1.5"></i>Daily</button>
+        <button class="tab-btn" data-tab="weekly" role="tab" aria-selected="false"><i class="fa-regular fa-calendar-week mr-1.5"></i>Weekly</button>
+        <button class="tab-btn" data-tab="monthly" role="tab" aria-selected="false"><i class="fa-regular fa-calendar mr-1.5"></i>Monthly</button>
+      </div>
+      <div class="flex items-center gap-3">
+        <label for="periodSelector" class="text-xs" style="color:var(--fg-muted);">Period:</label>
+        <select id="periodSelector" class="period-select" aria-label="Select time period"></select>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div class="stat-card fade-up fade-up-d1">
+        <p class="text-xs mb-1" style="color:var(--fg-muted);">Total SKUs in Period</p>
+        <p class="text-2xl font-bold" id="statTotalSkus" style="font-family:'Space Grotesk';">—</p>
+      </div>
+      <div class="stat-card fade-up fade-up-d2">
+        <p class="text-xs mb-1" style="color:var(--fg-muted);">Top SKU Stock</p>
+        <p class="text-2xl font-bold" id="statTopStock" style="font-family:'Space Grotesk';color:var(--accent);">—</p>
+      </div>
+      <div class="stat-card fade-up fade-up-d3">
+        <p class="text-xs mb-1" style="color:var(--fg-muted);">Total Volume (Period)</p>
+        <p class="text-2xl font-bold" id="statTotalVolume" style="font-family:'Space Grotesk';color:var(--accent2);">—</p>
+      </div>
+      <div class="stat-card fade-up fade-up-d4">
+        <p class="text-xs mb-1" style="color:var(--fg-muted);">Branches Active</p>
+        <p class="text-2xl font-bold" id="statBranches" style="font-family:'Space Grotesk';color:var(--accent3);">—</p>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-8">
+      <div class="chart-card lg:col-span-3 fade-up fade-up-d2">
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="text-base font-bold">Top 10 SKUs by Stock</h2>
+          <span class="text-xs" style="color:var(--fg-muted);" id="barChartLabel">—</span>
+        </div>
+        <div style="height:360px;position:relative;"><canvas id="barChart"></canvas></div>
+      </div>
+      <div class="chart-card lg:col-span-2 fade-up fade-up-d3">
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="text-base font-bold">Category Split</h2>
+          <span class="text-xs" style="color:var(--fg-muted);">Top 10 only</span>
+        </div>
+        <div style="height:360px;position:relative;"><canvas id="donutChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Trend -->
+    <div class="chart-card mb-8 fade-up fade-up-d3">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-base font-bold">Top 5 SKU Stock Trend</h2>
+        <span class="text-xs" style="color:var(--fg-muted);" id="trendLabel">—</span>
+      </div>
+      <div style="height:280px;position:relative;"><canvas id="trendChart"></canvas></div>
+    </div>
+
+    <!-- Table -->
+    <div class="chart-card fade-up fade-up-d4" style="overflow-x:auto;">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-base font-bold">Detailed Leaderboard</h2>
+        <button id="exportBtn" class="text-xs px-4 py-2 rounded-lg font-semibold transition-all"
+          style="background:var(--accent-dim);color:var(--accent);border:1px solid rgba(229,163,41,0.25);"
+          onmouseover="this.style.background='rgba(229,163,41,0.22)'"
+          onmouseout="this.style.background='var(--accent-dim)'"
+          aria-label="Export CSV">
+          <i class="fa-solid fa-download mr-1.5"></i>Export CSV
+        </button>
+      </div>
+      <table class="leaderboard-table" id="leaderboardTable">
+        <thead>
+          <tr>
+            <th style="width:50px;">Rank</th>
+            <th>Product Name</th>
+            <th>Product ID</th>
+            <th>Category</th>
+            <th>Total Stock</th>
+            <th style="min-width:140px;">Share</th>
+            <th>Branches</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody"></tbody>
+      </table>
+    </div>
+
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-6 py-8 text-center" style="color:var(--fg-muted);">
+    <p class="text-xs">Data source: <code style="background:var(--bg-raised);padding:2px 6px;border-radius:4px;">transformed_inventory</code> in <code style="background:var(--bg-raised);padding:2px 6px;border-radius:4px;">data_retail.db</code></p>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// GLOBALS
+// ============================================================
+const DB_PATH = './data/data_retail.db';
+let barChart, donutChart, trendChart;
+let currentTab = 'daily';
+let aggregated = { daily: {}, weekly: {}, monthly: {} };
+let dbMeta = { totalRows: 0, dateMin: '', dateMax: '', branches: new Set(), totalBranches: 0 };
+
+const CATEGORY_COLORS = {
+  'Dairy':     { bg:'rgba(229,163,41,0.15)',  text:'#e5a329', chart:'#e5a329' },
+  'Bakery':    { bg:'rgba(240,100,73,0.15)',  text:'#f06449', chart:'#f06449' },
+  'Produce':   { bg:'rgba(62,207,142,0.15)',  text:'#3ecf8e', chart:'#3ecf8e' },
+  'Meat':      { bg:'rgba(239,68,68,0.15)',   text:'#ef4444', chart:'#ef4444' },
+  'Pantry':    { bg:'rgba(99,179,237,0.15)',  text:'#63b3ed', chart:'#63b3ed' },
+  'Seafood':   { bg:'rgba(56,189,248,0.15)',  text:'#38bdf8', chart:'#38bdf8' },
+  'Beverages': { bg:'rgba(168,85,247,0.15)',  text:'#a855f7', chart:'#a855f7' },
+  'Snacks':    { bg:'rgba(251,191,36,0.15)',  text:'#fbbf24', chart:'#fbbf24' },
+};
+// Fallback color generator for unknown categories
+let fallbackHue = 0;
+function getCategoryColor(cat) {
+  if (CATEGORY_COLORS[cat]) return CATEGORY_COLORS[cat];
+  const h = (fallbackHue * 47 + 30) % 360;
+  fallbackHue++;
+  const c = `hsl(${h}, 65%, 60%)`;
+  const dim = `hsla(${h}, 65%, 60%, 0.15)`;
+  CATEGORY_COLORS[cat] = { bg: dim, text: c, chart: c };
+  return CATEGORY_COLORS[cat];
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function getISOWeek(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return `${d.getUTCFullYear()}-W${String(Math.ceil(((d - yearStart) / 86400000 + 1) / 7)).padStart(2, '0')}`;
+}
+function getMonth(dateStr) { return dateStr.substring(0, 7); }
+function formatDateLabel(d) {
+  const date = new Date(d + 'T00:00:00');
+  return date.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+}
+function fmtNum(n) { return n >= 1000 ? (n/1000).toFixed(1)+'k' : n.toLocaleString(); }
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ============================================================
+// SHOW / HIDE SCREENS
+// ============================================================
+function showScreen(id) {
+  ['loadingScreen','errorScreen','dropZone','mainDashboard'].forEach(s => {
+    document.getElementById(s).style.display = (s === id) ? (s === 'dropZone' ? 'flex' : (s === 'mainDashboard' ? 'block' : 'flex')) : 'none';
+  });
+}
+function showError(msg) {
+  document.getElementById('errorMessage').textContent = msg;
+  showScreen('errorScreen');
+}
+
+// ============================================================
+// DATABASE LOADING
+// ============================================================
+async function loadDatabaseFromBuffer(buffer) {
+  const statusEl = document.getElementById('loadingStatus');
+
+  // 1. Init sql.js if not already
+  if (!window.SQL) {
+    statusEl.textContent = 'Initializing SQLite engine...';
+    window.SQL = await initSqlJs({
+      locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${f}`
+    });
+  }
+
+  // 2. Open database
+  statusEl.textContent = 'Opening database file...';
+  const db = new SQL.Database(new Uint8Array(buffer));
+
+  // 3. Verify table exists
+  statusEl.textContent = 'Verifying schema...';
+  const tables = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name='transformed_inventory'");
+  if (!tables.length || !tables[0].values.length) {
+    db.close();
+    throw new Error("Table 'transformed_inventory' not found in the database.");
+  }
+
+  // 4. Get total row count and date range
+  statusEl.textContent = 'Reading metadata...';
+  const meta = db.exec("SELECT COUNT(*) as cnt, MIN(last_updated) as dmin, MAX(last_updated) as dmax, COUNT(DISTINCT branch_id) as branches FROM transformed_inventory WHERE last_updated IS NOT NULL");
+  if (!meta.length) throw new Error("Could not read table metadata.");
+  const m = meta[0].values[0];
+  dbMeta.totalRows = m[0];
+  dbMeta.dateMin = m[1];
+  dbMeta.dateMax = m[2];
+  dbMeta.totalBranches = m[3];
+
+  // 5. Run daily aggregation query — handles both ISO strings and unix timestamps
+  statusEl.textContent = 'Running aggregation queries...';
+  const query = `
+    SELECT
+      CASE
+        WHEN typeof(last_updated) IN ('integer','real') THEN DATE(last_updated, 'unixepoch', 'localtime')
+        ELSE DATE(last_updated)
+      END as day,
+      product_id,
+      product_name,
+      product_category,
+      SUM(stock_qty) as total_stock,
+      COUNT(DISTINCT branch_id) as branch_count,
+      GROUP_CONCAT(DISTINCT branch_name, ', ') as branch_names
+    FROM transformed_inventory
+    WHERE last_updated IS NOT NULL
+    GROUP BY
+      CASE
+        WHEN typeof(last_updated) IN ('integer','real') THEN DATE(last_updated, 'unixepoch', 'localtime')
+        ELSE DATE(last_updated)
+      END,
+      product_id,
+      product_name,
+      product_category
+    ORDER BY day ASC, total_stock DESC
+  `;
+  const result = db.exec(query);
+  db.close();
+
+  if (!result.length) throw new Error("Aggregation query returned no results. Check column names match the schema.");
+
+  // 6. Parse into JS structures
+  statusEl.textContent = 'Building dashboard...';
+  const cols = result[0].columns;
+  const rows = result[0].values;
+
+  // Map column names to indices
+  const ci = {};
+  cols.forEach((c, i) => { ci[c] = i; });
+
+  // Build daily aggregation
+  aggregated.daily = {};
+  rows.forEach(r => {
+    const day = r[ci.day];
+    if (!day) return;
+    if (!aggregated.daily[day]) aggregated.daily[day] = [];
+    aggregated.daily[day].push({
+      product_id: r[ci.product_id],
+      product_name: r[ci.product_name],
+      product_category: r[ci.product_category],
+      total_stock: r[ci.total_stock],
+      branch_count: r[ci.branch_count],
+      branch_names: r[ci.branch_names] || '',
+    });
+  });
+
+  // Build weekly from daily
+  aggregated.weekly = {};
+  Object.keys(aggregated.daily).sort().forEach(day => {
+    const week = getISOWeek(day);
+    if (!aggregated.weekly[week]) aggregated.weekly[week] = {};
+    aggregated.daily[day].forEach(item => {
+      const key = item.product_id;
+      if (!aggregated.weekly[week][key]) {
+        aggregated.weekly[week][key] = { ...item, total_stock: 0, branch_count: 0, branch_names: '' };
+        aggregated.weekly[week][key].branchSet = new Set();
+      }
+      aggregated.weekly[week][key].total_stock += item.total_stock;
+      if (item.branch_names) item.branch_names.split(', ').forEach(b => aggregated.weekly[week][key].branchSet.add(b));
+    });
+  });
+  // Convert week maps to sorted arrays
+  Object.keys(aggregated.weekly).forEach(w => {
+    aggregated.weekly[w] = Object.values(aggregated.weekly[w]).map(item => {
+      item.branch_count = item.branchSet ? item.branchSet.size : item.branch_count;
+      item.branch_names = item.branchSet ? Array.from(item.branchSet).join(', ') : item.branch_names;
+      delete item.branchSet;
+      return item;
+    }).sort((a, b) => b.total_stock - a.total_stock);
+  });
+
+  // Build monthly from daily
+  aggregated.monthly = {};
+  Object.keys(aggregated.daily).sort().forEach(day => {
+    const month = getMonth(day);
+    if (!aggregated.monthly[month]) aggregated.monthly[month] = {};
+    aggregated.daily[day].forEach(item => {
+      const key = item.product_id;
+      if (!aggregated.monthly[month][key]) {
+        aggregated.monthly[month][key] = { ...item, total_stock: 0, branch_count: 0, branch_names: '' };
+        aggregated.monthly[month][key].branchSet = new Set();
+      }
+      aggregated.monthly[month][key].total_stock += item.total_stock;
+      if (item.branch_names) item.branch_names.split(', ').forEach(b => aggregated.monthly[month][key].branchSet.add(b));
+    });
+  });
+  Object.keys(aggregated.monthly).forEach(m => {
+    aggregated.monthly[m] = Object.values(aggregated.monthly[m]).map(item => {
+      item.branch_count = item.branchSet ? item.branchSet.size : item.branch_count;
+      item.branch_names = item.branchSet ? Array.from(item.branchSet).join(', ') : item.branch_names;
+      delete item.branchSet;
+      return item;
+    }).sort((a, b) => b.total_stock - a.total_stock);
+  });
+
+  // Ensure all categories have colors
+  Object.values(aggregated.daily).forEach(items => {
+    items.forEach(item => getCategoryColor(item.product_category));
+  });
+
+  // 7. Show dashboard
+  showScreen('mainDashboard');
+  buildInfoBar();
+  initCharts();
+  populatePeriodSelector();
+  updateDashboard();
+}
+
+// ============================================================
+// BOOT SEQUENCE
+// ============================================================
+async function boot() {
+  showScreen('loadingScreen');
+  try {
+    const resp = await fetch(DB_PATH);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${resp.statusText}`);
+    const buf = await resp.arrayBuffer();
+    await loadDatabaseFromBuffer(buf);
+  } catch (e) {
+    // Fetch failed — show drop zone as fallback
+    console.warn('Auto-load failed:', e.message);
+    showScreen('dropZone');
+    setupDropZone();
+  }
+}
+
+function setupDropZone() {
+  const area = document.getElementById('dropArea');
+  const input = document.getElementById('fileInput');
+
+  area.addEventListener('click', () => input.click());
+  area.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+
+  area.addEventListener('dragover', e => { e.preventDefault(); area.classList.add('dragover'); });
+  area.addEventListener('dragleave', () => area.classList.remove('dragover'));
+  area.addEventListener('drop', e => {
+    e.preventDefault(); area.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+  input.addEventListener('change', () => {
+    if (input.files[0]) handleFile(input.files[0]);
+  });
+}
+
+async function handleFile(file) {
+  showScreen('loadingScreen');
+  try {
+    const buf = await file.arrayBuffer();
+    await loadDatabaseFromBuffer(buf);
+  } catch (e) {
+    showError(e.message);
+  }
+}
+
+// Retry button
+document.getElementById('retryBtn').addEventListener('click', boot);
+
+// ============================================================
+// INFO BAR
+// ============================================================
+function buildInfoBar() {
+  const bar = document.getElementById('infoBar');
+  bar.innerHTML = `
+    <div class="info-chip"><span class="label"><i class="fa-solid fa-table-list mr-1"></i>Rows</span><span class="value">${dbMeta.totalRows.toLocaleString()}</span></div>
+    <div class="info-chip"><span class="label"><i class="fa-regular fa-calendar mr-1"></i>From</span><span class="value">${dbMeta.dateMin}</span></div>
+    <div class="info-chip"><span class="label"><i class="fa-regular fa-calendar-check mr-1"></i>To</span><span class="value">${dbMeta.dateMax}</span></div>
+    <div class="info-chip"><span class="label"><i class="fa-solid fa-store mr-1"></i>Branches</span><span class="value">${dbMeta.totalBranches}</span></div>
+    <div class="info-chip"><span class="label"><i class="fa-solid fa-cube mr-1"></i>Table</span><span class="value" style="font-family:monospace;font-size:12px;">transformed_inventory</span></div>
+  `;
+}
+
+// ============================================================
+// CHARTS
+// ============================================================
+function initCharts() {
+  Chart.defaults.color = '#7a7d85';
+  Chart.defaults.borderColor = 'rgba(255,255,255,0.05)';
+  Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+  barChart = new Chart(document.getElementById('barChart').getContext('2d'), {
+    type: 'bar',
+    data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderRadius: 6, borderSkipped: false }] },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { backgroundColor:'#1e222d', borderColor:'#2a2e3a', borderWidth:1, titleFont:{family:"'Space Grotesk',sans-serif",weight:'bold'}, padding:12, cornerRadius:8, callbacks:{ label: c => `Stock: ${c.parsed.x.toLocaleString()} units` } } },
+      scales: { x: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{callback:v=>fmtNum(v)} }, y: { grid:{display:false}, ticks:{font:{size:11}} } }
+    }
+  });
+
+  donutChart = new Chart(document.getElementById('donutChart').getContext('2d'), {
+    type: 'doughnut',
+    data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderWidth: 0, hoverOffset: 8 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '65%',
+      plugins: { legend: { position:'bottom', labels:{padding:16,usePointStyle:true,pointStyleWidth:10,font:{size:11}} }, tooltip: { backgroundColor:'#1e222d', borderColor:'#2a2e3a', borderWidth:1, padding:12, cornerRadius:8, callbacks:{ label: c => { const t=c.dataset.data.reduce((a,b)=>a+b,0); return ` ${c.label}: ${c.parsed.toLocaleString()} (${((c.parsed/t)*100).toFixed(1)}%)`; } } } }
+    }
+  });
+
+  trendChart = new Chart(document.getElementById('trendChart').getContext('2d'), {
+    type: 'line',
+    data: { labels: [], datasets: [] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode:'index', intersect:false },
+      plugins: { legend: { position:'top', align:'end', labels:{padding:16,usePointStyle:true,pointStyleWidth:10,font:{size:11}} }, tooltip: { backgroundColor:'#1e222d', borderColor:'#2a2e3a', borderWidth:1, padding:12, cornerRadius:8 } },
+      scales: { x: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{maxRotation:45,font:{size:10},maxTicksLimit:20} }, y: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{callback:v=>fmtNum(v)} } },
+      elements: { point:{radius:2,hoverRadius:5}, line:{tension:0.35,borderWidth:2.5} }
+    }
+  });
+}
+
+// ============================================================
+// UPDATE DASHBOARD
+// ============================================================
+function populatePeriodSelector() {
+  const sel = document.getElementById('periodSelector');
+  const periods = Object.keys(aggregated[currentTab]).sort();
+  sel.innerHTML = '';
+  periods.reverse().forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p;
+    opt.textContent = currentTab === 'daily' ? formatDateLabel(p) : p;
+    sel.appendChild(opt);
+  });
+}
+
+function getTop10(periodKey) {
+  const all = aggregated[currentTab][periodKey];
+  return all ? all.slice(0, 10) : [];
+}
+
+function updateDashboard() {
+  const periodKey = document.getElementById('periodSelector').value;
+  const top10 = getTop10(periodKey);
+  if (!top10.length) return;
+
+  const maxStock = top10[0].total_stock;
+  const allInPeriod = aggregated[currentTab][periodKey] || [];
+  const totalVolume = allInPeriod.reduce((s, p) => s + p.total_stock, 0);
+
+  // Stats
+  document.getElementById('statTotalSkus').textContent = allInPeriod.length;
+  document.getElementById('statTopStock').textContent = maxStock.toLocaleString();
+  document.getElementById('statTotalVolume').textContent = fmtNum(totalVolume);
+  document.getElementById('statBranches').textContent = dbMeta.totalBranches;
+
+  // Bar chart
+  barChart.data.labels = top10.map(p => p.product_name.length > 28 ? p.product_name.substring(0, 26) + '...' : p.product_name);
+  barChart.data.datasets[0].data = top10.map(p => p.total_stock);
+  barChart.data.datasets[0].backgroundColor = top10.map(p => getCategoryColor(p.product_category).chart);
+  barChart.update('none');
+  document.getElementById('barChartLabel').textContent = currentTab === 'daily' ? formatDateLabel(periodKey) : periodKey;
+
+  // Donut chart
+  const catMap = {};
+  top10.forEach(p => { catMap[p.product_category] = (catMap[p.product_category] || 0) + p.total_stock; });
+  donutChart.data.labels = Object.keys(catMap);
+  donutChart.data.datasets[0].data = Object.values(catMap);
+  donutChart.data.datasets[0].backgroundColor = Object.keys(catMap).map(c => getCategoryColor(c).chart);
+  donutChart.update('none');
+
+  // Trend chart
+  updateTrendChart(top10.slice(0, 5).map(p => p.product_id));
+
+  // Table
+  updateTable(top10, maxStock);
+}
+
+function updateTrendChart(topIds) {
+  const periods = Object.keys(aggregated[currentTab]).sort();
+  // Build name map from first available period
+  const nameMap = {}, catMap = {};
+  const anyPeriod = periods[0];
+  if (anyPeriod) {
+    aggregated[currentTab][anyPeriod].forEach(p => { nameMap[p.product_id] = p.product_name; catMap[p.product_id] = p.product_category; });
+  }
+
+  trendChart.data.labels = periods.map(p => currentTab === 'daily' ? formatDateLabel(p) : p);
+  trendChart.data.datasets = topIds.map(pid => {
+    const color = getCategoryColor(catMap[pid] || '').chart || '#7a7d85';
+    const label = (nameMap[pid] || pid).length > 22 ? (nameMap[pid] || pid).substring(0, 20) + '...' : (nameMap[pid] || pid);
+    return {
+      label, data: periods.map(per => {
+        const found = (aggregated[currentTab][per] || []).find(p => p.product_id === pid);
+        return found ? found.total_stock : 0;
+      }),
+      borderColor: color, backgroundColor: color + '22', fill: true
+    };
+  });
+  trendChart.update('none');
+  document.getElementById('trendLabel').textContent = `Across ${periods.length} ${currentTab} periods`;
+}
+
+function updateTable(top10, maxStock) {
+  const tbody = document.getElementById('leaderboardBody');
+  tbody.innerHTML = '';
+  top10.forEach((item, i) => {
+    const rank = i + 1;
+    const rankClass = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : 'rank-default';
+    const cat = getCategoryColor(item.product_category);
+    const pct = maxStock > 0 ? (item.total_stock / maxStock * 100) : 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="rank-badge ${rankClass}">${rank}</span></td>
+      <td style="font-weight:600;color:var(--fg);">${item.product_name}</td>
+      <td style="color:var(--fg-muted);font-family:monospace;font-size:12px;">${item.product_id}</td>
+      <td><span class="cat-pill" style="background:${cat.bg};color:${cat.text};">${item.product_category}</span></td>
+      <td style="font-weight:700;font-family:'Space Grotesk',sans-serif;font-size:15px;">${item.total_stock.toLocaleString()}</td>
+      <td><div class="stock-bar-bg"><div class="stock-bar-fill" style="width:${pct}%;background:${cat.text};"></div></div></td>
+      <td style="color:var(--fg-muted);font-size:13px;" title="${item.branch_names || ''}">${item.branch_count} branches</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ============================================================
+// CSV EXPORT
+// ============================================================
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const periodKey = document.getElementById('periodSelector').value;
+  const top10 = getTop10(periodKey);
+  if (!top10.length) return;
+  let csv = 'Rank,Product Name,Product ID,Category,Total Stock,Branch Count,Branches\n';
+  top10.forEach((item, i) => {
+    csv += `${i+1},"${item.product_name}",${item.product_id},${item.product_category},${item.total_stock},${item.branch_count},"${item.branch_names || ''}"\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `stock_leaderboard_${currentTab}_${periodKey}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('CSV exported successfully');
+});
+
+// ============================================================
+// TAB & PERIOD EVENTS
+// ============================================================
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected','false'); });
+    btn.classList.add('active');
+    btn.setAttribute('aria-selected','true');
+    currentTab = btn.dataset.tab;
+    populatePeriodSelector();
+    updateDashboard();
+  });
+});
+document.getElementById('periodSelector').addEventListener('change', updateDashboard);
+
+// ============================================================
+// START
+// ============================================================
+boot();
+</script>
+</body>
+</html>

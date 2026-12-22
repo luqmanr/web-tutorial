@@ -1,0 +1,13 @@
+<ul id="daftarBuah"></ul>
+
+<script>
+  let fruits = ["Apel", "Mangga", "Jeruk"];
+  let qty = ["10", "5", "8"];
+  let fruitsEl = document.getElementById("daftarBuah");
+
+  fruits.forEach(function (fruit, index) {
+    let fruitRow = document.createElement("li");
+    fruitRow.innerText = fruit;
+    fruitsEl.appendChild(fruitRow);
+  });
+</script>
